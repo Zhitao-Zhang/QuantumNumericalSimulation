@@ -1,11 +1,13 @@
-"""Rebuild and repeat the validated two-step plus continuation workflow in a fresh directory."""
+"""Build the four-region FEM case and run the selected outer optimizer."""
 import argparse
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent
+ROOT = next(parent for parent in (HERE, *HERE.parents)
+            if (parent / "CMAME_four_region_small_fwi_20261130").is_dir())
 OLD = 'CMAME_four_region_small_fwi_20261130'
 NEW = 'CMAME_four_region_small_convergence_20261202'
 
@@ -19,6 +21,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path, help='new directory, must not already exist')
     parser.add_argument('--build-only', action='store_true', help='prepare and compile without propagation')
+    parser.add_argument('--optimizer', choices=('cim', 'bfgs'), default='cim')
+    parser.add_argument('--max-updates', type=int, default=20, choices=range(1, 21),
+                        metavar='1..20', help='number of CIM model updates')
     args = parser.parse_args()
     dest = args.destination.resolve()
     dest.mkdir(parents=True, exist_ok=False)
@@ -41,6 +46,24 @@ def main():
     run(['bash', 'build_small.sh'], old)
     for name in ('c2_small_driver', 'build_info.txt'):
         shutil.copy2(old / name, new / name)
+    if args.optimizer == 'cim':
+        source = HERE if (HERE / 'run_cim_recovery.py').exists() else ROOT / NEW / 'cim_outer_optimizer'
+        optimizer = new / 'cim_outer_optimizer'
+        optimizer.mkdir()
+        for name in ('run_cim_recovery.py', 'cim_fwi_step.py'):
+            shutil.copy2(source / name, optimizer / name)
+        shutil.copytree(source / 'cimsim', optimizer / 'cimsim',
+                        ignore=shutil.ignore_patterns('__pycache__'))
+        # Carry forward the measured data used by the BFGS reference.
+        target = old / 'output/small_true_v2/S'
+        target.mkdir(parents=True)
+        shutil.copy2(ROOT / OLD / 'output/small_true_v2/S/seismograms.csv', target)
+        (new / 'output').mkdir()
+        shutil.copy2(ROOT / NEW / 'output/protocol_used.json', new / 'output/')
+        if not args.build_only:
+            run([sys.executable, str(optimizer / 'run_cim_recovery.py'),
+                 str(dest / 'cim_recovery'), '--max-updates', str(args.max_updates)], dest)
+        return
     if args.build_only:
         return
     build_id = (old / 'build_info.txt').read_text().splitlines()[0].split('=', 1)[1]

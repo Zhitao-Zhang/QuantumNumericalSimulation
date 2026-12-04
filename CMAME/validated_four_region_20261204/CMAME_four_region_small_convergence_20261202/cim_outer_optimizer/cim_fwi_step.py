@@ -47,14 +47,15 @@ def binary_qubo_to_ising(q):
     return coupling, field, scale
 
 
-def binary_increment_qubo(residual, sensitivities, observed_energy):
+def binary_increment_qubo(residual, sensitivities, observed_energy, *, lower=None, upper=None):
     """Encode each bounded regional increment with three unconstrained bits."""
-    step = 0.05 / 7.0
-    offset = np.full(4, -0.025)
-    weights = np.array([step, 2.0*step, 4.0*step])
+    offset = np.full(4, -0.025) if lower is None else np.asarray(lower, dtype=float)
+    limit = np.full(4, 0.025) if upper is None else np.asarray(upper, dtype=float)
+    check(offset.shape == limit.shape == (4,) and np.all(limit > offset), 'invalid increment interval')
     design = np.zeros((4, 12))
     for region in range(4):
-        design[region, 3*region:3*region+3] = weights
+        stride = (limit[region] - offset[region]) / 7.0
+        design[region, 3*region:3*region+3] = stride * np.array([1., 2., 4.])
     shifted_residual = residual + sensitivities @ offset
     linear = design.T @ sensitivities.T @ shifted_residual / observed_energy
     gram = sensitivities.T @ sensitivities / observed_energy
@@ -108,6 +109,8 @@ def main():
     parser.add_argument('--baseline-cache',type=Path)
     parser.add_argument('--sensitivity-cache',type=Path)
     parser.add_argument('--fd-step',type=float,default=0.0025)
+    parser.add_argument('--refine', action='store_true',
+                        help='Scale the binary grid to the local waveform residual near a solution.')
     args=parser.parse_args()
     out=args.output.resolve(); out.mkdir(parents=True,exist_ok=False)
     theta=np.array([float(x) for x in args.theta.split(',')])
@@ -139,14 +142,26 @@ def main():
     else:
         for region in range(4):
             direction=np.eye(4)[region]
-            shifted=theta+args.fd_step*direction
+            signed_step = args.fd_step if theta[region] + args.fd_step <= .1 else -args.fd_step
+            shifted=theta+signed_step*direction
+            check(np.max(np.abs(shifted)) <= .1, 'finite-difference sample outside parameter box')
             run_call(driver,observation,out/f'finite_difference_{region}','forward',shifted,np.zeros(4))
             shifted_wave=wave(out/f'finite_difference_{region}/prediction/seismograms.csv')
-            finite_difference_columns.append((shifted_wave-predicted)/args.fd_step)
+            finite_difference_columns.append((shifted_wave-predicted)/signed_step)
     tangent_columns=np.column_stack(finite_difference_columns)
     check(np.isfinite(tangent_columns).all(),'non-finite finite-difference sensitivity')
     objective=float(residual@residual/(2*observed_energy))
-    q,offset,design=binary_increment_qubo(residual,tangent_columns,observed_energy)
+    # Only the scalar trust radius is estimated from the linearization. AHC
+    # supplies all four signed components used by the full waveform trial.
+    radius = .025
+    if args.refine:
+        singular = np.linalg.svd(tangent_columns, compute_uv=False)
+        if singular[-1] > 0:
+            radius = min(radius, max(np.linalg.norm(residual) / singular[-1], 1e-14))
+    lower = np.maximum(-radius, -.1 - theta)
+    upper = np.minimum(radius, .1 - theta)
+    q,offset,design=binary_increment_qubo(residual,tangent_columns,observed_energy,
+                                         lower=lower, upper=upper)
     delta,cim=choose_binary_cim_update(q,offset,design,args.seed,args.timesteps,args.batch_size)
     check(np.max(np.abs(delta))<=.025+1e-15,'CIM step exceeds step bound')
     candidate=theta+delta
@@ -183,7 +198,8 @@ def main():
                  local_linearized_J_selected=local_j_selected,
                  cim_linearized_gap_to_discrete_best_J=float(local_j_selected-best_linear[0]),
                  exact_candidate_residual=trial['forward_residual'],
-                 regional_update_encoding='3 binary spins per parameter, 8 levels over +/-0.025',
+                 regional_update_encoding='3 binary spins per parameter, 8 levels inside feasible interval',
+                 update_radius=float(radius), increment_lower=lower.tolist(), increment_upper=upper.tolist(),
                  forward_finite_difference_sensitivities=4,finite_difference_step=args.fd_step,
                  elapsed_s=time.monotonic()-started,
                  observation_sha256=hashlib.sha256(observation.read_bytes()).hexdigest(),

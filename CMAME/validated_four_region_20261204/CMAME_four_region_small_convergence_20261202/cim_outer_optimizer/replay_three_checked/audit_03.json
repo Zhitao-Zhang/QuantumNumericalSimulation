@@ -1,0 +1,21 @@
+{
+  "baseline_objective_recomputed": 8.445080815679662e-05,
+  "candidate_objective_recomputed": 5.694326563055492e-06,
+  "summary_baseline_objective_matches": true,
+  "summary_candidate_objective_matches": true,
+  "armijo_bound_recomputed": 8.443721023617717e-05,
+  "armijo_passed": true,
+  "strict_objective_decrease": true,
+  "descent_direction": true,
+  "parameter_bounds_passed": true,
+  "update_bounds_passed": true,
+  "theta_transition_matches": true,
+  "maximum_linear_residual": 9.996197587513713e-12,
+  "linear_residual_passed": true,
+  "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+  "observation_matches_step": true,
+  "baseline_metrics_status": "complete",
+  "trial_metrics_status": "complete",
+  "trial_identity_passed": true,
+  "passed": true
+}

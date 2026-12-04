@@ -1,0 +1,68 @@
+{
+  "status": "update_budget_exhausted",
+  "updates": [
+    {
+      "update": 1,
+      "source": "/Users/zzt/Desktop/\u91cf\u5b50/CMAME_four_region_cim_optimizer_20261204/first_cim_step_v4",
+      "reused": true,
+      "accepted": true,
+      "objective_start": 0.0006544808228580255,
+      "objective": 0.00029570421098510806,
+      "theta": [
+        0.017857142857142856,
+        0.017857142857142856,
+        0.017857142857142856,
+        0.017857142857142856
+      ]
+    },
+    {
+      "update": 2,
+      "source": "/Users/zzt/Desktop/\u91cf\u5b50/CMAME_four_region_cim_optimizer_20261204/second_cim_step",
+      "reused": true,
+      "accepted": true,
+      "objective_start": 0.00029570421098510806,
+      "objective": 8.445080815679662e-05,
+      "theta": [
+        0.014285714285714284,
+        0.028571428571428574,
+        0.04285714285714286,
+        0.04285714285714286
+      ]
+    },
+    {
+      "update": 3,
+      "source": "/Users/zzt/Desktop/\u91cf\u5b50/CMAME_four_region_cim_optimizer_20261204/cim_recovery_20261204/update_03",
+      "reused": true,
+      "accepted": true,
+      "objective_start": 8.445080815679662e-05,
+      "objective": 5.694326563055492e-06,
+      "theta": [
+        0.025,
+        0.03214285714285715,
+        0.060714285714285714,
+        0.06785714285714287
+      ]
+    }
+  ],
+  "theta_final": [
+    0.025,
+    0.03214285714285715,
+    0.060714285714285714,
+    0.06785714285714287
+  ],
+  "optimizer": "CIM/AHC CPU simulation",
+  "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+  "initial_objective": 0.0006544808228580255,
+  "final_objective": 5.694326563055492e-06,
+  "accepted_updates": 3,
+  "signed_errors_m_s": [
+    15.000000000000004,
+    -23.571428571428562,
+    2.1428571428571477,
+    -36.42857142857141
+  ],
+  "maximum_error_m_s": 36.42857142857141,
+  "per_region_7_5_m_s_gate_passed": false,
+  "reference_convergence_verified": false,
+  "stopping_checks": null
+}
