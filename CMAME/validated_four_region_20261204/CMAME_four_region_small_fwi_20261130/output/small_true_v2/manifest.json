@@ -1,0 +1,21 @@
+{
+  "schema_version": 2, "status": "complete",
+  "model_fingerprint": "fnv1a64:d213b580953d97c1",
+  "acquisition_fingerprint": "fnv1a64:05fb3ceb7b470f92",
+  "system_fingerprint": "fnv1a64:dbc5d3e4dc4b2391",
+  "evaluation_fingerprint": "fnv1a64:7ce1f7e3aee9698b",
+  "fingerprint_algorithm": "FNV1a64 canonical text; non-cryptographic",
+  "build": {"id": "879c9b81fc4fdf51ae5e9bce81ecf5fbfefdb088ca22e36ce9de8f4ce0885aae", "compiler": "Apple LLVM 21.0.0 (clang-2100.1.1.101)", "nx": 1081, "nz": 661, "dx_m": 0.33333333333333331, "dz_m": 0.33333333333333331, "nt": 2601, "dt_s": 0.0001, "end_time_s": 0.26000000000000001, "beta": 0.25, "gamma": 0.5, "mass_blend": 0.5, "nabs": 180, "pml_vref_m_s": 5000, "pml_rc": 9.9999999999999995e-08, "diagonal_pattern": "union_jack"},
+  "top_boundary": "free_surface",
+  "side_bottom_boundary": "absorbing",
+  "coordinates": "x_right_z_down_m", "material_layout": "cell_x_fast_z_down",
+  "pressure_convention": "-(sxx+szz)/2; not hydrophone pressure",
+  "solver": {"name": "BiCGSTAB(Jacobi)", "tol": 9.9999999999999994e-12, "max_iter": 4000},
+  "initial_acceleration": "legacy_zero",
+  "allow_pml_receivers": false, "raw_unfiltered": true,
+  "assembly_seconds": 49.324614124999997, "compute_total_seconds": 708.534399667,
+  "shots": [
+    {"id": "S", "file": "S/seismograms.csv", "layout": "time_channel", "nsamples": 2601, "nchannels": 6, "source": {"type": "force_z", "x_m": 120, "z_m": 80, "amplitude": 100000000, "amplitude_unit": "N/m (2D line force)", "wavelet": "Ricker", "f0_hz": 50, "t0_s": 0.024, "startup": "c2", "startup_duration_s": 0.02, "smooth_radius_nodes": 0, "smooth_sigma_nodes": 1}, "diagnostics": {"total_iterations": 16069, "max_iterations": 9, "max_true_relative_residual": 9.9951069165173336e-12, "propagation_seconds": 658.89780920800001}, "initial_state": {"mode": "legacy_zero", "solve_performed": false, "iterations": 0, "force_norm": 0, "acceleration_norm": 0, "true_relative_residual": 0, "seconds": 0.029108667000000001},
+      "channels": [{"csv_column": 2, "receiver_id": "R0", "component": "vx", "unit": "m/s", "x_m": 260, "z_m": 80},{"csv_column": 3, "receiver_id": "R0", "component": "vz", "unit": "m/s", "x_m": 260, "z_m": 80},{"csv_column": 4, "receiver_id": "R1", "component": "vx", "unit": "m/s", "x_m": 300, "z_m": 140},{"csv_column": 5, "receiver_id": "R1", "component": "vz", "unit": "m/s", "x_m": 300, "z_m": 140},{"csv_column": 6, "receiver_id": "R2", "component": "vx", "unit": "m/s", "x_m": 200, "z_m": 0},{"csv_column": 7, "receiver_id": "R2", "component": "vz", "unit": "m/s", "x_m": 200, "z_m": 0}]}
+  ]
+}

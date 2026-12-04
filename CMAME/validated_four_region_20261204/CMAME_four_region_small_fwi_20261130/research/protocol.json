@@ -1,0 +1,222 @@
+{
+  "date": "2026-11-07",
+  "run_name": "CMAME_f50_c2_nonuniform_recovery_20261107",
+  "settings": {
+    "gradient_inf_tolerance": 1e-09,
+    "last_step_inf_tolerance": 1e-05,
+    "relative_objective_change_tolerance": 1e-06,
+    "minimum_updates": 2,
+    "max_updates": 20,
+    "max_calls": 180,
+    "max_backtracks": 12,
+    "Armijo_c": 0.0001,
+    "backtrack_factor": 0.5,
+    "step_inf_cap": 0.025,
+    "theta_bounds": [
+      -0.1,
+      0.1
+    ],
+    "FD_step": 9.765625e-06,
+    "FD_relative_tolerance": 0.001,
+    "FD_absolute_tolerance": 5e-11,
+    "final_FD_steps": [
+      9.765625e-06,
+      4.8828125e-06
+    ],
+    "residual_limit": 1.01e-11,
+    "scoring_vp_error_tolerance_m_s": 7.5,
+    "objective_change_floor": 1e-12,
+    "workers": 2,
+    "dot_relative_limit": 1e-07,
+    "dot_absolute_limit": 2e-12,
+    "tangent_FD_waveform_relative_limit": 0.001,
+    "Taylor_order_range": [
+      1.8,
+      2.2
+    ]
+  },
+  "grid": {
+    "nx": 1201,
+    "nz": 901,
+    "h_m": 0.3333333333333333,
+    "nabs": 180,
+    "dt_s": 0.0001,
+    "nt": 2601
+  },
+  "cppflags": "-DNX=1201 -DNZ=901 -DNT=2601 -DDX_VAL=0.33333333333333331 -DDZ_VAL=0.33333333333333331 -DDT_VAL=0.0001 -DNABSDEF=180 -DNBH=0 -DMASS_BLEND=0.5",
+  "cxxflags": "-O3 -std=c++14 -Wall -Wextra -pedantic",
+  "derivative_cases": [
+    {
+      "name": "basis0",
+      "point": "zero",
+      "direction": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "epsilons": [
+        0.000625,
+        0.0003125
+      ]
+    },
+    {
+      "name": "basis1",
+      "point": "zero",
+      "direction": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ],
+      "epsilons": [
+        0.000625,
+        0.0003125
+      ]
+    },
+    {
+      "name": "basis2",
+      "point": "zero",
+      "direction": [
+        0.0,
+        0.0,
+        1.0,
+        0.0
+      ],
+      "epsilons": [
+        0.000625,
+        0.0003125
+      ]
+    },
+    {
+      "name": "basis3",
+      "point": "zero",
+      "direction": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "epsilons": [
+        0.000625,
+        0.0003125
+      ]
+    },
+    {
+      "name": "mixed_zero",
+      "point": "zero",
+      "direction": [
+        1.0,
+        -0.4,
+        0.7,
+        -0.2
+      ],
+      "epsilons": [
+        0.00125,
+        0.000625,
+        0.0003125
+      ]
+    },
+    {
+      "name": "mixed_hetero",
+      "point": "hetero",
+      "direction": [
+        0.3,
+        1.0,
+        -0.5,
+        0.8
+      ],
+      "epsilons": [
+        0.00125,
+        0.000625,
+        0.0003125
+      ]
+    }
+  ],
+  "heterogeneous_theta": [
+    0.02,
+    -0.01,
+    0.035,
+    -0.02
+  ],
+  "update_check_directions": [
+    [
+      1.0,
+      -0.4,
+      0.7,
+      -0.2
+    ],
+    [
+      0.3,
+      1.0,
+      -0.5,
+      0.8
+    ],
+    [
+      -0.6,
+      0.2,
+      1.0,
+      0.4
+    ],
+    [
+      0.7,
+      -0.5,
+      0.3,
+      1.0
+    ]
+  ],
+  "initial_theta": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "source_startup": "c2",
+  "startup_duration_s": 0.02,
+  "initial_acceleration": "mass_equilibrium",
+  "observation_contract": "h0.25m dt0.1ms C2, diagnostic only",
+  "stop_rule": "All four predeclared convergence conditions; exhaustion is not convergence.",
+  "truth_rule": "Read scoring_only/truth.json only after optimization_stop.json",
+  "CIM_scope": "Existing FEM/CIM interfaces preserved, classical continuous parameter validation only; real CIM not attached.",
+  "main_route_changes": false,
+  "compute": "umi GCC12.2.0 serial CPU, max two concurrent expensive calls; no GPU",
+  "control_contract": "h1/3m dt0.1ms inversion against h0.25m dt0.1ms C2 numerical observations; diagnostic only",
+  "comparison_only_changes": [
+    "true regional amplitudes 2%,4%,6%,8%; mean 5%",
+    "new matching fine-grid observation and its normalization",
+    "current validated FD step used uniformly; no old-target optimization reuse"
+  ],
+  "parent_stage": "CMAME_f50_c2_processguard_recovery_20261106",
+  "interpretation": "fixed C2 cross-grid diagnostic recovery; original physical accuracy gate remains failed",
+  "diagnostic_only": true,
+  "forward_precision_gate_pass": false,
+  "physical_accuracy_certified": false,
+  "production_FWI": false,
+  "correction_formula": "C=F_h0.25(background)-F_h1over3(background); d_eff=d_raw-C; J=||F(theta)-d_eff||^2/(2||d_raw||^2)",
+  "source_change": false,
+  "CIM_interface_changed": false,
+  "execution_order": [
+    "new fine-grid nonuniform observation",
+    "fixed-background correction and six-direction retarget checks",
+    "four fresh adjoints and independent audit",
+    "uncompensated recovery from zero",
+    "compensated recovery from zero",
+    "two-arm comparison and local evidence audit"
+  ],
+  "diagnostic_authorization_sha256": "84286eae54beceb14cacec3ff59068b36236607f5220273dd96efcb84645172d",
+  "call_count_offset": 0,
+  "raw_observation_norm_squared": 9.562874677847876,
+  "raw_observation_sha256": "2cde7d9fe4012733cf9800336e92922f1adfdc4e4f4f01f8453e22d879056ade",
+  "arms": {
+    "uncompensated": {
+      "effective_observation_sha256": "2cde7d9fe4012733cf9800336e92922f1adfdc4e4f4f01f8453e22d879056ade",
+      "driver_to_raw_normalization_scale": 1.0,
+      "retargeted_six_direction_checks_pass": true
+    },
+    "compensated": {
+      "effective_observation_sha256": "ce0ff9fe814c8cd64459c8cf2e0974c7729ee9763d57c1c796c4e84b71b4a1bc",
+      "driver_to_raw_normalization_scale": 1.000660155251252,
+      "retargeted_six_direction_checks_pass": true
+    }
+  }
+}

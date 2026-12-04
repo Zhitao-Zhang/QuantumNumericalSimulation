@@ -1,0 +1,10 @@
+{
+  "gradient_inf": 5.994759594935392e-12,
+  "minimum_updates_pass": true,
+  "gradient_pass": true,
+  "last_step_inf": 2.0175732334815066e-09,
+  "relative_J_change": 9.473122941975472e-08,
+  "step_pass": true,
+  "objective_change_pass": true,
+  "converged": true
+}

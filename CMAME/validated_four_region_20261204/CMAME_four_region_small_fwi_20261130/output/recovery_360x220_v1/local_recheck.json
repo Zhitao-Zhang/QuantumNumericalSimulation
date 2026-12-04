@@ -1,0 +1,13 @@
+{
+  "objectives": [
+    0.0006544808228580255,
+    0.00025263477135157306,
+    4.8926515819623795e-05
+  ],
+  "accepted_steps": 2,
+  "armijo_pass": true,
+  "actual_convergence_established": false,
+  "max_abs_vp_error_m_s": 90.0,
+  "recovery_tolerance_m_s": 7.5,
+  "within_original_tolerance": false
+}

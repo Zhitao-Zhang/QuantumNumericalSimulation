@@ -1,0 +1,15 @@
+{
+  "purpose": "independent small-domain four-region FWI regression",
+  "domain_m": [360, 220],
+  "grid_m": [0.3333333333333333, 0.3333333333333333],
+  "pml_m": 60,
+  "time_s": 0.26,
+  "dt_s": 0.0001,
+  "source_m": [120, 80],
+  "receivers_m": [[260,80],[300,140],[200,0]],
+  "target_regions_m": [180,240,60,140],
+  "true_vp_m_s": [3060,3120,3180,3240],
+  "background_vp_m_s": 3000,
+  "models": "P1 triangular elastic FEM, fixed Vs=1700 m/s and rho=2200 kg/m3",
+  "scope": "new matching observations and recovery only; original experiment preserved"
+}

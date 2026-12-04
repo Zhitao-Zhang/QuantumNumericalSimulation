@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+**/source_snapshot/build/
+**/c2_small_driver
+runs/

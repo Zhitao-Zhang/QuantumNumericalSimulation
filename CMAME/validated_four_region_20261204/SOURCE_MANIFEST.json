@@ -1,0 +1,950 @@
+{
+  "CMAME_four_region_small_fwi_20261130/README.md": {
+    "sha256": "997e350e8ef5d7ef0c5f4828913537097941262950098f3b88183cdd5141166d",
+    "source": "CMAME_four_region_small_fwi_20261130/README.md"
+  },
+  "CMAME_four_region_small_fwi_20261130/CASE_SPEC.json": {
+    "sha256": "9ab9d5be294680c14a76dc04517b50b8315e38d938897495750d172997be1e0e",
+    "source": "CMAME_four_region_small_fwi_20261130/CASE_SPEC.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/build_info.txt": {
+    "sha256": "c14a17cf7c25397fb03e8ce30fbb99334d7627ea4a981f39e273a4a35801bbbd",
+    "source": "CMAME_four_region_small_fwi_20261130/build_info.txt"
+  },
+  "CMAME_four_region_small_fwi_20261130/verify_small.py": {
+    "sha256": "94d4672bd25a7a949f23a4bc64915c0fc414005eb04162e875d95fc1aa5031fc",
+    "source": "CMAME_four_region_small_fwi_20261130/verify_small.py"
+  },
+  "CMAME_four_region_small_fwi_20261130/research/optimizer_helpers_v1.py": {
+    "sha256": "87e5ffe91e442dda290addbc126ef6f3976459c619ae9b97e9044cca77a02880",
+    "source": "CMAME_four_region_small_fwi_20261130/research/optimizer_helpers_v1.py"
+  },
+  "CMAME_four_region_small_fwi_20261130/research/protocol.json": {
+    "sha256": "9b7b50e909e3b72265e7f7f3b7a1c4727fb3a7dd021002bafb17ababc92b2272",
+    "source": "CMAME_four_region_small_fwi_20261130/research/protocol.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/scoring_only/truth.json": {
+    "sha256": "b45e165b477aff812fd4a54b4c3ff64a122c31c6adce0a4b4d7b4327985259b2",
+    "source": "CMAME_four_region_small_fwi_20261130/scoring_only/truth.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/README.md": {
+    "sha256": "e16645bb8873943ddfdb3901b3e1ffff5d86c7e2da32fe18f3742fb1244a7315",
+    "source": "CMAME_four_region_small_convergence_20261202/README.md"
+  },
+  "CMAME_four_region_small_convergence_20261202/CASE_SPEC.json": {
+    "sha256": "9ab9d5be294680c14a76dc04517b50b8315e38d938897495750d172997be1e0e",
+    "source": "CMAME_four_region_small_convergence_20261202/CASE_SPEC.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/build_info.txt": {
+    "sha256": "c14a17cf7c25397fb03e8ce30fbb99334d7627ea4a981f39e273a4a35801bbbd",
+    "source": "CMAME_four_region_small_convergence_20261202/build_info.txt"
+  },
+  "CMAME_four_region_small_convergence_20261202/verify_small.py": {
+    "sha256": "5c253b99ceb7495bd727845fca6be0e2670801dcd7c06a9b6bb4b0e2461eea0a",
+    "source": "CMAME_four_region_small_convergence_20261202/verify_small.py"
+  },
+  "CMAME_four_region_small_convergence_20261202/research/optimizer_helpers_v1.py": {
+    "sha256": "87e5ffe91e442dda290addbc126ef6f3976459c619ae9b97e9044cca77a02880",
+    "source": "CMAME_four_region_small_convergence_20261202/research/optimizer_helpers_v1.py"
+  },
+  "CMAME_four_region_small_convergence_20261202/research/protocol.json": {
+    "sha256": "9b7b50e909e3b72265e7f7f3b7a1c4727fb3a7dd021002bafb17ababc92b2272",
+    "source": "CMAME_four_region_small_convergence_20261202/research/protocol.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/scoring_only/truth.json": {
+    "sha256": "b45e165b477aff812fd4a54b4c3ff64a122c31c6adce0a4b4d7b4327985259b2",
+    "source": "CMAME_four_region_small_convergence_20261202/scoring_only/truth.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/seismogram_io.h": {
+    "sha256": "d94748e26b5ad227470f46293da5ea99348784514583505cfd889bec05bcaec5",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/seismogram_io.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/assembler.h": {
+    "sha256": "477dc27c8d03d51506aa8cc18cc1479a1b04b1ae7f32c60c69d30cbed3fc07a8",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/assembler.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/field_io.cpp": {
+    "sha256": "0e0373030e2bfd5bd3391befb050be9038cf4f02936e71790149a881007168a5",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/field_io.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/mesh.cpp": {
+    "sha256": "1960b891095956e7a6ace9b815e5201c64368355a8906b113a54bfad9c2d9450",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/mesh.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/config.h": {
+    "sha256": "032e42f5ac842120ebde7dff3c5aedf0cc347ed2b5f2b4a4fd25dab6390977d3",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/config.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_api.h": {
+    "sha256": "90c8a029610926c036babc637280a0c168d9d4bdb469458dc42482ebd1f3efa7",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_api.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/tangent_vp.h": {
+    "sha256": "d6e4d5a884237cd5a2cad81476cf271858cc9c317e35c0d754753983f1cd89a1",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/tangent_vp.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/Makefile": {
+    "sha256": "cbd443d483c28e7c9f2eed7b8d87755d042efb65ac531a06e4e84d5a97a86637",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/Makefile"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_solver.h": {
+    "sha256": "0f61fce982fd7eacee4a8bb05a3afebcf49ad2a9e1025fa8f9906c1ad149a529",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_solver.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/material.h": {
+    "sha256": "93c7e5d4abd72b47bcf0ead5f85c6781307365300aaabf172115b6f76daa9abd",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/material.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/initial_state.h": {
+    "sha256": "d7ca2900fa86ad0e9f001404de10f188a5f6ec8452cc0f6262cb7cfab856ee87",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/initial_state.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/mesh.h": {
+    "sha256": "cdb6e777d2fb002dd44bb6cc8d115194b1b72e29d312668c95eb19c81330fe6d",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/mesh.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/field_io.h": {
+    "sha256": "054676c77a1c71863f26cce09dc62a867bbb2aed6fa18a3e22102226c55c2681",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/field_io.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/assembler.cpp": {
+    "sha256": "d78c03eee9386c2a1c2270455685f7a39f9dbee85f1d54f161cac330a69643d0",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/assembler.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/acquisition.cpp": {
+    "sha256": "4cf1fd8c1a6691ddf277848363fda6e90c167f9e322ac3b721e578e03c6f3680",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/acquisition.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/sparse_matrix.cpp": {
+    "sha256": "2d42066c3aa09c705f0c7e806e971f7db4708612ffaec0e9702688ca55650df8",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/sparse_matrix.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/solver_bicgstab.cpp": {
+    "sha256": "6818e53247c12e435741b01faac11aae50b2e4051c3ee0825419e6bf5f169ef9",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/solver_bicgstab.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/tangent_vp.cpp": {
+    "sha256": "6abb62aab7a5aa3edd2fe4c9e8f4741e12ed0a265827cf0628e45ad0dc3e7687",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/tangent_vp.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/linear_solver.h": {
+    "sha256": "63e956c63054e8482269dd729231ad2ed8a7dceaede255260c46b3921e4462db",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/linear_solver.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/initial_state.cpp": {
+    "sha256": "5460931de9e339f87101c55e39a1384b65a13fba6a0300003256aea10df48996",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/initial_state.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/seismogram_io.cpp": {
+    "sha256": "dc5794adf4c5228fc917d74486ba60d5854605fbccad6c025b61fa9c7dd59413",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/seismogram_io.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_solver.cpp": {
+    "sha256": "e6ef913901668b28cdb6ed5776bac027ef07712b6434d7a626cee88813b54431",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_solver.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/material.cpp": {
+    "sha256": "c78a11aa65b3d06a6310558fc8a07ddafa434b9c672a513dd7a36393f35c2a7f",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/material.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/acquisition.h": {
+    "sha256": "559c97666e0443cc5e80955f3dccc092850118d76322f046e752f2fd8e8ee102",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/acquisition.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/sparse_matrix.h": {
+    "sha256": "b5bc330dfdf71668a204b0256f0a7a9cd6cf4d583e26084e09fb069c528215b0",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/sparse_matrix.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/fingerprint.h": {
+    "sha256": "5259b91c420827e360b395a664a7dd428bfe481842cf5c28fde38f806840bce7",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/fingerprint.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/main.cpp": {
+    "sha256": "9a495b3d1f767b3834105a0241328f1f733115af393f4fd9b7f5794bf10ce3ea",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/main.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/adjoint_vp.h": {
+    "sha256": "faf2c6aba628c6ec1f96584f2b4a355fb8b45b988c41abe99c9dfb6e28af2e89",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/adjoint_vp.h"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_api.cpp": {
+    "sha256": "ecd87dc528ce1291a1d8fe7e78446a8807d1a429f29955ebae95dd3f8a07d824",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/forward_api.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/adjoint_vp.cpp": {
+    "sha256": "b3c20f3efc8ac28bf6e1d717f35dadfc72a3af4458a09b365362d0addfc49003",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/adjoint_vp.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/tools/build_identity.py": {
+    "sha256": "2b7f3ebaf72b7d3b325642d377a4a15f3a89ebaa5113248da387f6b70389cd39",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/tools/build_identity.py"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/experiments/adjoint_driver.cpp": {
+    "sha256": "7430fdbfec513988d2fd926084ea6696dd04c9fa0d4c84c73d9c43bc893a3fdb",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/experiments/adjoint_driver.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/source_snapshot/experiments/fwi_theta_driver.cpp": {
+    "sha256": "ddf710310b9520f37b6126fe5bcbaac23298cc51399b729c1355f8ff85325465",
+    "source": "CMAME_four_region_small_fwi_20261130/source_snapshot/experiments/fwi_theta_driver.cpp"
+  },
+  "CMAME_four_region_small_fwi_20261130/build_small.sh": {
+    "sha256": "109971fc2638daa8dc5fa11516957448e270454eaedcdc08f3bfd7b49bbdb170",
+    "source": "CMAME_four_region_small_fwi_20261130/build_small.sh"
+  },
+  "CMAME_four_region_small_fwi_20261130/inputs/small_true.model": {
+    "sha256": "4a13d056ab8e1dcf849da0172d07a58b714508db73aa6485f9c2cc5a81f380ff",
+    "source": "CMAME_four_region_small_fwi_20261130/inputs/small_true.model"
+  },
+  "CMAME_four_region_small_fwi_20261130/inputs/small_true_v2.cfg": {
+    "sha256": "ef1a4106bedd0288845034f5480d63b86cb7e41b5e90829a9f0e7b2601d26fb2",
+    "source": "CMAME_four_region_small_fwi_20261130/inputs/small_true_v2.cfg"
+  },
+  "CMAME_four_region_small_convergence_20261202/audit_recovery.py": {
+    "sha256": "1ca9f9a8aecae2ee2b35e2b6f93084ddedd145c0db38e0dc09b55e471a7a3240",
+    "source": "CMAME_four_region_small_convergence_20261202/audit_recovery.py"
+  },
+  "CMAME_four_region_small_convergence_20261202/run.log": {
+    "sha256": "a906f58c911ed21ac58837916eaf1abe75a7698c509ac0c962d9ad83f1a81b01",
+    "source": "CMAME_four_region_small_convergence_20261202/run.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/audit.log": {
+    "sha256": "1f067280b59cf04eb6587897a1dbe0518a8d26676f871eb7bb311fa04a66d516",
+    "source": "CMAME_four_region_small_convergence_20261202/audit.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/small_true_v2/metadata.txt": {
+    "sha256": "5d4f002b42a318c4f2619da93466ed5c979264ee8bb3b11db830afec3de67b3e",
+    "source": "CMAME_four_region_small_fwi_20261130/output/small_true_v2/metadata.txt"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/small_true_v2/manifest.json": {
+    "sha256": "2e1bfad19ac9996de237a128e97767e9a234b6ef9afa4af4a5bc2d42c60d754e",
+    "source": "CMAME_four_region_small_fwi_20261130/output/small_true_v2/manifest.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/small_true_v2/S/seismograms.csv": {
+    "sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+    "source": "CMAME_four_region_small_fwi_20261130/output/small_true_v2/S/seismograms.csv"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/gradient_01.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/gradient_01.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/summary.json": {
+    "sha256": "70db90368e18d28f4597e8eb91faf16da62b40e62f0814d8c900297f27c191a8",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/summary.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/accepted_01.json": {
+    "sha256": "9ea58c721abd5b4027eebb0384eef53fc9e9e2f3867764560015bc1c4ee5a544",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/accepted_01.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/local_recheck.json": {
+    "sha256": "5802f5f708891beca694fa9aa88d9dc92491f886ad7f171115fb22d97e27a42d",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/local_recheck.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_02_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_02_trial_00.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_plus.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_plus.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/protocol_used.json": {
+    "sha256": "3b452c6ad9c3e0f313f16e535bd2943ec22ed90adafcd65696622e22b2839ea3",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/protocol_used.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_01_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_01_trial_00.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/accepted_02.json": {
+    "sha256": "3189e6e26a9c9fdcf730e9b85bd86b2bffd3657bd8ab04ee770a6a2ba3c6f4f3",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/accepted_02.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_minus.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_minus.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/verification.log": {
+    "sha256": "5540580701cb23514c156887dcf8a197ce6f71ade20639370e8a54fd14f22512",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/verification.log"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/input_SHA256.txt": {
+    "sha256": "da8f86c21e91632e082db0c203517c49ffd0cfc613595c6d921b297bece95a59",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/input_SHA256.txt"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial_derivative_check.json": {
+    "sha256": "493f81bd149861115b746b1160dacd817819cb7dcd6f86076f0e418fd1eb6077",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial_derivative_check.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial/metrics.json": {
+    "sha256": "649021d7e199c91c5bdd42a5c028a91fd31beebf2b07f2d819b8b6513c03cfdc",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial/metrics.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_02_trial_00/metrics.json": {
+    "sha256": "c0fe3b44264a1ae452e447f72ff832d56ece3cb435b97eebba83c6666e828f07",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_02_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/gradient_01/metrics.json": {
+    "sha256": "fdac7caadc80ab29015e3e2cd8cc5fc1b904cde3f70925cd7d9aa0a7bcd1839e",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/gradient_01/metrics.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_plus/metrics.json": {
+    "sha256": "53f96e5bdec60d39fd6ed041a4f1fe24133dc3ba886ad74a70134338433b9b71",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_plus/metrics.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_minus/metrics.json": {
+    "sha256": "6cab70833ee73d9b5c853dbe546443bdd5257b577e4288d6f8575646d08612f1",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_minus/metrics.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_01_trial_00/metrics.json": {
+    "sha256": "e3a031e8758f89ab15d894b208c8d6696eb1a3a273cafdcbe0592a0bcbe7e59a",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_01_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_01_trial_00/prediction/seismograms.csv": {
+    "sha256": "8731bdbeb20bf15620b2bdd7b27dda978c17663ded3fe7a923df17e2550459a2",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_01_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_minus/prediction/seismograms.csv": {
+    "sha256": "b1dad1627bfbba6f6eff736ff97d3054fa814d3b70734811a9916e3e7014759e",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_minus/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_plus/prediction/seismograms.csv": {
+    "sha256": "5b55d937cfa0a1d736c8b4e06c90eeb5e4c019becc0de4c9ba58b0f18266e009",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/fd_plus/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/gradient_01/prediction/seismograms.csv": {
+    "sha256": "8731bdbeb20bf15620b2bdd7b27dda978c17663ded3fe7a923df17e2550459a2",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/gradient_01/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_02_trial_00/prediction/seismograms.csv": {
+    "sha256": "65bd0bcd8c1fbe0a6c0590776192b9f01ad83052f35864cff6e32a349eb5e1e6",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/update_02_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial/prediction/seismograms.csv": {
+    "sha256": "e23a0f61c631100ae99ac94707d1e6ae3455a63f35d3e5996c42c27d8a4cf3be",
+    "source": "CMAME_four_region_small_fwi_20261130/output/recovery_360x220_v1/initial/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_19.json": {
+    "sha256": "799c67d1cb12bf91255e3c9cecdb16646822017839555090fe4caedbaa033783",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_19.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_15.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_15.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_14.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_14.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/summary.json": {
+    "sha256": "d842c984ec5edcabddb16deeb7af4b5e962bad932d5e2540024e60910a6beb13",
+    "source": "CMAME_four_region_small_convergence_20261202/output/summary.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_03.json": {
+    "sha256": "bfb122512881adf78b89cf7a14c309534d991447168d4b0efa9096f53d795748",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_03.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_08_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_08_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_15.json": {
+    "sha256": "0fd5fa35fa5885201739bce8f8c1eaf90a7c2627f88319c3ce7820e66676219f",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_15.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_02.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_02.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_16.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_16.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_07.json": {
+    "sha256": "7e954b1d9c934a0744699f10ffb11aba887cd64ebb35dac83cfb3aed28787296",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_07.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/audit.json": {
+    "sha256": "03c41cefc4350e39359ef0b62261124f3de79ef7c9c96b8d4ca4ed8dfe95e66c",
+    "source": "CMAME_four_region_small_convergence_20261202/output/audit.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_17.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_17.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_03.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_03.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_11.json": {
+    "sha256": "8c44c416c1b343266a5eab7785dc994e61fc9002a60220c046031f7c0364ab5d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_11.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_10.json": {
+    "sha256": "8c2adacb4ef2c22eaf10e091024cf58e8f34896ac9fa63290873a26d8fba59f4",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_10.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_07.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_07.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_13.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_13.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_06.json": {
+    "sha256": "53ca41ebaa8bce09dafaa8f6dbd1f98b95437efbfddab8eacc84029d1b637fb2",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_06.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_14.json": {
+    "sha256": "7410c1d43c71252f1efa4226d78dde00a6fb2328d27c140a6b1e607d2d620e33",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_14.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_12.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_12.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_06.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_06.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_02.json": {
+    "sha256": "8f165065927c4e226f76e32a659feb077a31082c084a24240b70229908aec518",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_02.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_10.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_10.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_04.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_04.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_09_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_09_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_05.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_05.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_11.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_11.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_18.json": {
+    "sha256": "fd26ea7241c9f4adb0b1ca5fb33547d5e037c9e2f4670e48d890617e1cbc0239",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_18.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_04_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_04_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_05.json": {
+    "sha256": "4d7050838551316a4898ac6c69632b992bd35b8c75f52d980f6fe7a34607ba6b",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_05.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_03_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_03_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_13.json": {
+    "sha256": "ea6599982f6e526b025208f1b0bc45c52bf8861f6ee9987e96fca26f1ea60e01",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_13.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_16_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_16_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_01.json": {
+    "sha256": "9ea58c721abd5b4027eebb0384eef53fc9e9e2f3867764560015bc1c4ee5a544",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_01.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_11_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_11_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_17.json": {
+    "sha256": "9bd65718f4bd5e586d3f429aff71157c673a5f7cfae4ebc4597ba06151e2969b",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_17.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_09.json": {
+    "sha256": "753f66f05f48fe71b27e880425e6a0b39eb391b6898ee52e744a98dd6d182491",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_09.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_20_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_20_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_10_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_10_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_17_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_17_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_20.json": {
+    "sha256": "9ba5ed65f5a1fb49a6869bab4da0bc4ace8fb74278ba7a212e228125840a7208",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_20.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_05_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_05_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_08.json": {
+    "sha256": "867df001c39060bb35f7833dd4affd342e1868ea7ef64d34ea3925659dd93123",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_08.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_16.json": {
+    "sha256": "30d447500795e63e7558d606502cc432f718f4c18519612ff9169eed242ff3bc",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_16.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_12.json": {
+    "sha256": "a6a03eeb86929916b3fc3124da9e108db716bba41e755ff127cec45575316936",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_12.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_04.json": {
+    "sha256": "072cd9fea1d58ec2e9624e9730fd1d018ed1111e2a3208966948b40a9b85149d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_04.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_15.json": {
+    "sha256": "f655cb4595514a965a2de78900a108b8e47b31b948066e31f792f884cf8fdcc2",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_15.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_15_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_15_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_12_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_12_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_03.json": {
+    "sha256": "4d836e6a50e60b1cc1c77c271036a19fa2ccc005766b8d005129a8de2247e11b",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_03.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_11.json": {
+    "sha256": "8a43a2e7d691ac384e2a24a422ec9fa3daf8ec94f0bb3f13c28223e09dc44fba",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_11.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_07.json": {
+    "sha256": "49b5322527eeaa0f1908106315567a8580f75f04921f31fcc43ccb705119ebab",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_07.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_07_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_07_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_19.json": {
+    "sha256": "d55c4bc8d5f89c19726116173cb917847c3422ad4d04fdc8ef333b7c4bcc2533",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_19.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/protocol_used.json": {
+    "sha256": "8713a54cfa18ee18a2434651301c22ca6949f42c291903c9abfe5b413e8398ba",
+    "source": "CMAME_four_region_small_convergence_20261202/output/protocol_used.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_06_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_06_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_13_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_13_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_18.json": {
+    "sha256": "7ba546c734f93d87a67cb213ea2686f0be82496d383cc8e3061892de809945fe",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_18.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_14_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_14_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_06.json": {
+    "sha256": "cd02632b19627afc1388c6e8342fad2fa4d4727301bea4011bbc5572dc6ef2c4",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_06.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_10.json": {
+    "sha256": "f27b1202d12602215d69dc2939fd01e89b533233313170fa71713b4f69b2e370",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_10.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_02.json": {
+    "sha256": "3189e6e26a9c9fdcf730e9b85bd86b2bffd3657bd8ab04ee770a6a2ba3c6f4f3",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_02.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_14.json": {
+    "sha256": "e2d2c5a6ae7acbcf6fe8839e74ab2ad57a82c61f8c9a34ddac9768a621b9fc25",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_14.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_20.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_20.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_08.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_08.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_09.json": {
+    "sha256": "f6ce7ae0e2e4643e0f040c2ba0c0d3c21392b3bdfb261dd64bcab7e5baa419a1",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_09.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_09.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_09.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_13.json": {
+    "sha256": "e92f3c879021d90f8cdf3c5b8b8cb2ae9ff4ddb012859408d2e66d0b9d85be60",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_13.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_19_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_19_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_05.json": {
+    "sha256": "4d3ddd54ef296ace242bec0abbe578d19595fb50875ac8b3b6a9f7d6ae078e00",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_05.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_17.json": {
+    "sha256": "df5132ac8c4418943d4b0d31812b663e99fe266bc2307d5257dc2e6cae5118cf",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_17.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_01.json": {
+    "sha256": "d054504fc9370570123e29f96ead5d6f475c805dfa9833f5f1387ffe3e1de8a8",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_01.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/initial_derivative_check.json": {
+    "sha256": "493f81bd149861115b746b1160dacd817819cb7dcd6f86076f0e418fd1eb6077",
+    "source": "CMAME_four_region_small_convergence_20261202/output/initial_derivative_check.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_16.json": {
+    "sha256": "c5fc9fbcda26b84d67d47cd9e9cf7b765709ce8f3b8dbc2ca19a895e6fade17c",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_16.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_04.json": {
+    "sha256": "3b25dea528e4d8b248a1c3f5c80f3a784cd8775a9c06b72197d4464c07f59fea",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_04.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_12.json": {
+    "sha256": "173b0e608cd346eff4052f929975fd3696396a54931b3ad2ce58b38fab6ea1e6",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_12.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_19.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_19.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/accepted_08.json": {
+    "sha256": "937720682e5ebc4e8652ec6053d19855f8373d06d0ad65f1a0664b0ad4baa74e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/accepted_08.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_18.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_18.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_18_trial_00.log": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_18_trial_00.log"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/stopping_20.json": {
+    "sha256": "fea63f7a1cd7057fd4bfdd31bdde516ac031917c548af2f427d4b69e7d6f8cb2",
+    "source": "CMAME_four_region_small_convergence_20261202/output/stopping_20.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_12/metrics.json": {
+    "sha256": "6ec65a5b584c5626d32522d937c628a6c102f77ba0ca4bf5a59dda1e3c00e9b3",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_12/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_15/metrics.json": {
+    "sha256": "20ec2bed8dc499f01ae84d9636d70b5f98b479009fec5e4be290fa7cf11a295f",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_15/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_19_trial_00/metrics.json": {
+    "sha256": "ecb7dd1732230a74fdcecbb87124be7d40b99313a6af3e8a40e976840b4d9407",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_19_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_18_trial_00/metrics.json": {
+    "sha256": "4b1bbd8619ea53f79e2223f52b6ed5f4cb293ac3d25f5243cb02f8e6afe5fe7a",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_18_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_13_trial_00/metrics.json": {
+    "sha256": "c5cf700b877ae2f813ab042c732dae4e726d8032d04d50911b2dd51cdd78a1e1",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_13_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_12_trial_00/metrics.json": {
+    "sha256": "ddc6fe9ceebb5675dd265e0fc2a7c8606066c4d5870eb365cc046d606bcd2af5",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_12_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_14/metrics.json": {
+    "sha256": "4c1daf2316ca920eb0a98b31e2c708bd49406ca4832468b352fcc41da7534e00",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_14/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_13/metrics.json": {
+    "sha256": "6bb0e00d8dbcdc334da7cac0226f3453433facecd2be68a0f6c39ff0e2f404ae",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_13/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_04_trial_00/metrics.json": {
+    "sha256": "591f8dce6716ca5d4b787069167f6dd5e279080a0dc0e1d126c927035d2d7d1e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_04_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_05_trial_00/metrics.json": {
+    "sha256": "d63135c5284fc1f4f8b251838292a8e0ba593a4969ead37d70ff64cce04429a9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_05_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_09_trial_00/metrics.json": {
+    "sha256": "aa54b415efb3d99f62636be50cb717118f038f85086f2e73b78500b60534d9a1",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_09_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_08_trial_00/metrics.json": {
+    "sha256": "361b1a265e490c97d6229f215a1de17596158a968fa7a308ab9d47d5cb2faa18",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_08_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_03_trial_00/metrics.json": {
+    "sha256": "7188af04b5fbebd830792c3a9e9808358cdc7ea2590d2e6527d2979565a2b1ea",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_03_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_09/metrics.json": {
+    "sha256": "1659b13ce4d5a2cd4177e6935878d7d656b9c967b3a4177432513a19e8a77e85",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_09/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_20_trial_00/metrics.json": {
+    "sha256": "cbe7076e4b31b9b1f8f1f9fca6a0acfe973c4a4969e00f0e90e51d28ee286c9c",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_20_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_07/metrics.json": {
+    "sha256": "46d01ca2dad7254ecdd84c1af876859d7c1b678d824457499c6ae70d55643feb",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_07/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_06/metrics.json": {
+    "sha256": "a39597cf596fce6e25209c607a3903a9dccde5a58bf0b5fa921cc842cda18cc7",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_06/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_08/metrics.json": {
+    "sha256": "d8937429002b12db313e5502a619c505643e81150d97ec2d9c81e2bef97609a0",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_08/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_14_trial_00/metrics.json": {
+    "sha256": "494f7ab478b0da265215d10359b9dfccb327baf3441009353c8c0e6ccdf17a86",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_14_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_15_trial_00/metrics.json": {
+    "sha256": "e5c27aa742a400b3a58c07f696e488081f2b8478a4b8ea9d70451b3d9e62fdec",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_15_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_16/metrics.json": {
+    "sha256": "db87418e5e1ad260abd9fe152716fdb37880786ccfbf4640cc3c7d7a42db961e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_16/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_11/metrics.json": {
+    "sha256": "08140b73e3d8dc72d4d812691a3ccc9f0a415dcc2234c75631ccd99e5ceda456",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_11/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_18/metrics.json": {
+    "sha256": "29c3e563f69bd8905f92fc607a497afd081b960b91aa8ec72e1d5e3120224637",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_18/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_20/metrics.json": {
+    "sha256": "a94ecd4c1ee2e1f7973023d7379ebc9511be1ed3f49ea5d6e371bf33dcb61026",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_20/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_07_trial_00/metrics.json": {
+    "sha256": "b33f1a8afb5b1025fc8aec287625a45378b2d39dad759ca8c5b34969462b897e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_07_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_06_trial_00/metrics.json": {
+    "sha256": "9b5173efd39d3d2dbab27752ee381c38004f30581071c7f264650449f2653b23",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_06_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_19/metrics.json": {
+    "sha256": "09228e894bf3ee2788e738750d6bf85d90ec4e7b9ca23cdfdc08c34cfa0cb50d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_19/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_10/metrics.json": {
+    "sha256": "d3108a0bac610320a4aef2aaac975525193df4ff81a28316b721a1e744917760",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_10/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_17/metrics.json": {
+    "sha256": "daf2ea4d622d36bbdcbf07a1d370e18cdc3b335c1babe1fbbc7987476e4dd7f9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_17/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_10_trial_00/metrics.json": {
+    "sha256": "caab427c356a58d0981d156bc727c3545f3c883b07cf4e648cf327fc6cc5c973",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_10_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_11_trial_00/metrics.json": {
+    "sha256": "a620768f8e819e219f566e7713020b3d3f2682a9be0680130e856381547e41b2",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_11_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_17_trial_00/metrics.json": {
+    "sha256": "4049999f27f776cfa96a0fc7126afb1240ded116ea4daa906e0b61edcc8a9b99",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_17_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_16_trial_00/metrics.json": {
+    "sha256": "1c219dbd4176b52470207bc307681a1a4b5affe77c405f03cc96c199d738c771",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_16_trial_00/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_04/metrics.json": {
+    "sha256": "f5b6ffa647bb5c03652b90de3c7a4a6d26eef73f60b6076c554a4cf4062744c9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_04/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_03/metrics.json": {
+    "sha256": "51822a5e2fd91a508ed4cbb905604a9f9d07f1c828ca94fe3ee75da3a1e5dfa0",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_03/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_02/metrics.json": {
+    "sha256": "409b050bc626978ac3ee4e90647c9d0329eeac80508fa3b23187780201afe70f",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_02/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_05/metrics.json": {
+    "sha256": "6c605f6060d470dca6db47986e84364cfeda7bc72caf941e36076a1b84580d27",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_05/metrics.json"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_05/prediction/seismograms.csv": {
+    "sha256": "aef8372eaab9a77951f5d970848857dcc727b569ebd55f4829722883fe5edfe9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_05/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_02/prediction/seismograms.csv": {
+    "sha256": "65bd0bcd8c1fbe0a6c0590776192b9f01ad83052f35864cff6e32a349eb5e1e6",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_02/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_03/prediction/seismograms.csv": {
+    "sha256": "718496f8648f07626978757f02ee91d5ffa042f1bd60e1289913cc3cce775d7d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_03/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_04/prediction/seismograms.csv": {
+    "sha256": "a95dcea9c8710be59a29207c217dd5276651212e16205b76bb4ce8a7019743b6",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_04/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_16_trial_00/prediction/seismograms.csv": {
+    "sha256": "2b2be51eab231d2c225d8e426aba95ae84c3c17ded3fffac68eba36e0c756517",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_16_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_17_trial_00/prediction/seismograms.csv": {
+    "sha256": "0cb7a0ff123d3a825819577480b540bd3379f24941fa8ef0cde277f1663e4433",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_17_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_11_trial_00/prediction/seismograms.csv": {
+    "sha256": "57a440c1f9b880d500d83f8f896866ceeb635d3b61126915419c63956e4fa7cf",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_11_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_10_trial_00/prediction/seismograms.csv": {
+    "sha256": "aae7493319286013e60513c8ddc9085486ff8966792b54c7b77eb30c3abdd038",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_10_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_17/prediction/seismograms.csv": {
+    "sha256": "0cb7a0ff123d3a825819577480b540bd3379f24941fa8ef0cde277f1663e4433",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_17/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_10/prediction/seismograms.csv": {
+    "sha256": "aae7493319286013e60513c8ddc9085486ff8966792b54c7b77eb30c3abdd038",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_10/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_19/prediction/seismograms.csv": {
+    "sha256": "9b9644a5c949e776ef799c8f4231c1aad032e3a0d99b83bf79ac99672a1d2d9e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_19/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_06_trial_00/prediction/seismograms.csv": {
+    "sha256": "6a81cb92f0646dfd32b825348a2e87c5c5a4e96a98d2fe252ff1f770ee304e0a",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_06_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_07_trial_00/prediction/seismograms.csv": {
+    "sha256": "a2c47f4b871539957ac650d1138280296a1b85b73c779732b371f5495d2ae765",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_07_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_20/prediction/seismograms.csv": {
+    "sha256": "2dc21d66ba39c3d3c22ecd4e6224449fbb7abb1b43d1989beff1d99bee5de271",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_20/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_18/prediction/seismograms.csv": {
+    "sha256": "452b623576e1fa1e2c3eb7887186c73198765adf1c3765d1f794a2e412d2e3cf",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_18/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_11/prediction/seismograms.csv": {
+    "sha256": "57a440c1f9b880d500d83f8f896866ceeb635d3b61126915419c63956e4fa7cf",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_11/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_16/prediction/seismograms.csv": {
+    "sha256": "2b2be51eab231d2c225d8e426aba95ae84c3c17ded3fffac68eba36e0c756517",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_16/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_15_trial_00/prediction/seismograms.csv": {
+    "sha256": "7d59b22277cd95da1d42039b4326f1c08fd4750ad9c3a1d3ca862adc2417a675",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_15_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_14_trial_00/prediction/seismograms.csv": {
+    "sha256": "c3a54e7b3e5e910b59288e7b95ed9893617a1fb5e27b15921fde27e8d6e48ee9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_14_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_08/prediction/seismograms.csv": {
+    "sha256": "acaeba0f40d6f1bedc88eeb4e0cd1f98f35478fb02778f17d1a9a56ce02ee497",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_08/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_06/prediction/seismograms.csv": {
+    "sha256": "6a81cb92f0646dfd32b825348a2e87c5c5a4e96a98d2fe252ff1f770ee304e0a",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_06/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_07/prediction/seismograms.csv": {
+    "sha256": "a2c47f4b871539957ac650d1138280296a1b85b73c779732b371f5495d2ae765",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_07/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_20_trial_00/prediction/seismograms.csv": {
+    "sha256": "2dc21d66ba39c3d3c22ecd4e6224449fbb7abb1b43d1989beff1d99bee5de271",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_20_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_09/prediction/seismograms.csv": {
+    "sha256": "2519c96f5f15c09a5de4320c672515ef9632745c00765cf0dcd58e7e0e89575d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_09/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_03_trial_00/prediction/seismograms.csv": {
+    "sha256": "718496f8648f07626978757f02ee91d5ffa042f1bd60e1289913cc3cce775d7d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_03_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_08_trial_00/prediction/seismograms.csv": {
+    "sha256": "acaeba0f40d6f1bedc88eeb4e0cd1f98f35478fb02778f17d1a9a56ce02ee497",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_08_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_09_trial_00/prediction/seismograms.csv": {
+    "sha256": "2519c96f5f15c09a5de4320c672515ef9632745c00765cf0dcd58e7e0e89575d",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_09_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_05_trial_00/prediction/seismograms.csv": {
+    "sha256": "aef8372eaab9a77951f5d970848857dcc727b569ebd55f4829722883fe5edfe9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_05_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_04_trial_00/prediction/seismograms.csv": {
+    "sha256": "a95dcea9c8710be59a29207c217dd5276651212e16205b76bb4ce8a7019743b6",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_04_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_13/prediction/seismograms.csv": {
+    "sha256": "1263714eca286637ae2dc1bacbcf41dd76086816ed384259ab4cfa20bf867c3e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_13/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_14/prediction/seismograms.csv": {
+    "sha256": "c3a54e7b3e5e910b59288e7b95ed9893617a1fb5e27b15921fde27e8d6e48ee9",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_14/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_12_trial_00/prediction/seismograms.csv": {
+    "sha256": "67901c8b4a86516dc7c481cc4b04749d6a0d4750fb4374398c0930afa8d6b2b2",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_12_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_13_trial_00/prediction/seismograms.csv": {
+    "sha256": "1263714eca286637ae2dc1bacbcf41dd76086816ed384259ab4cfa20bf867c3e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_13_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_18_trial_00/prediction/seismograms.csv": {
+    "sha256": "452b623576e1fa1e2c3eb7887186c73198765adf1c3765d1f794a2e412d2e3cf",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_18_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/update_19_trial_00/prediction/seismograms.csv": {
+    "sha256": "9b9644a5c949e776ef799c8f4231c1aad032e3a0d99b83bf79ac99672a1d2d9e",
+    "source": "CMAME_four_region_small_convergence_20261202/output/update_19_trial_00/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_15/prediction/seismograms.csv": {
+    "sha256": "7d59b22277cd95da1d42039b4326f1c08fd4750ad9c3a1d3ca862adc2417a675",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_15/prediction/seismograms.csv"
+  },
+  "CMAME_four_region_small_convergence_20261202/output/gradient_12/prediction/seismograms.csv": {
+    "sha256": "67901c8b4a86516dc7c481cc4b04749d6a0d4750fb4374398c0930afa8d6b2b2",
+    "source": "CMAME_four_region_small_convergence_20261202/output/gradient_12/prediction/seismograms.csv"
+  }
+}

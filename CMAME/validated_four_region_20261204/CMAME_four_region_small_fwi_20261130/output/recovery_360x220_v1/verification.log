@@ -1,0 +1,8 @@
+FD relative discrepancy 1.18e-11
+START update_01_trial_00 forward
+DONE update_01_trial_00 677.4 s
+START gradient_01 objective
+DONE gradient_01 1399.7 s
+START update_02_trial_00 forward
+DONE update_02_trial_00 687.2 s
+{"status": "complete", "termination": "update_budget", "accepted": [{"theta": [0.012905918429286303, 0.017139247908275968, 0.021711750774625952, 0.025], "objective": 0.0002526347713515753, "armijo_bound": 0.0006544302456233906, "alpha": 1.0, "label": "update_01_trial_00"}, {"theta": [0.024367657599822554, 0.03206805709664262, 0.04397822499175809, 0.05], "objective": 4.892651581962352e-05, "armijo_bound": 0.0002526054587328947, "alpha": 1.0, "label": "update_02_trial_00"}], "J_initial": 0.0006544808228580242, "J_final": 4.892651581962352e-05, "vp_final_m_s": [3073.102972799468, 3096.204171289928, 3131.9346749752744, 3150.0], "errors_m_s": [13.102972799467807, -23.795828710071874, -48.06532502472555, -90.0], "max_abs_error_m_s": 90.0, "max_true_relative_residual": 9.998881176250914e-12, "gradient_check": {"fd": 0.0024437372453278705, "adjoint": 0.0024437372452990186, "absolute_error": 2.8851920852446256e-14, "relative_error": 1.1806474246610446e-11, "limit": 2.443787245327871e-06, "passed": true}}

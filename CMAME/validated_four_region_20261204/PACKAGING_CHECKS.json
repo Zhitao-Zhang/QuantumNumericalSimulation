@@ -1,0 +1,11 @@
+{
+  "archive_sha_files": 237,
+  "independent_waveform_audit": "pass",
+  "clean_source_rebuild": "pass",
+  "build_id_and_both_executables_byte_identical": true,
+  "object_files_byte_identical": true,
+  "static_archive_byte_identical": false,
+  "static_archive_note": "Archive container differs; every object and both linked executables are byte identical.",
+  "credential_pattern_scan": "pass",
+  "full_propagation_rerun_during_packaging": false
+}

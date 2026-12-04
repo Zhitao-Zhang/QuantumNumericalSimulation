@@ -1,0 +1,19 @@
+{
+  "theta_true": [
+    0.02,
+    0.04,
+    0.06,
+    0.08
+  ],
+  "vp_true_m_s": [
+    3060,
+    3120,
+    3180,
+    3240
+  ],
+  "region_order": "r=(x>=210 ? 1 : 0)+2*(z>=100 ? 1 : 0); x in [180,240), z in [60,140)",
+  "background_vp_m_s": 3000,
+  "mean_theta": 0.05,
+  "choice": "prospective ascending all-positive amplitudes, not selected from recovery results",
+  "use": "observation generation; optimizer scoring only after stop"
+}

@@ -1,0 +1,76 @@
+FD relative discrepancy 1.18e-11
+START gradient_02 objective
+DONE gradient_02 1397.9 s
+START update_03_trial_00 forward
+DONE update_03_trial_00 693.0 s
+START gradient_03 objective
+DONE gradient_03 1403.8 s
+START update_04_trial_00 forward
+DONE update_04_trial_00 689.8 s
+START gradient_04 objective
+DONE gradient_04 1375.3 s
+START update_05_trial_00 forward
+DONE update_05_trial_00 671.3 s
+START gradient_05 objective
+DONE gradient_05 1355.3 s
+START update_06_trial_00 forward
+DONE update_06_trial_00 765.3 s
+START gradient_06 objective
+DONE gradient_06 1344.0 s
+START update_07_trial_00 forward
+DONE update_07_trial_00 693.4 s
+START gradient_07 objective
+DONE gradient_07 1349.6 s
+START update_08_trial_00 forward
+DONE update_08_trial_00 680.9 s
+START gradient_08 objective
+DONE gradient_08 1354.8 s
+START update_09_trial_00 forward
+DONE update_09_trial_00 676.8 s
+START gradient_09 objective
+DONE gradient_09 1391.0 s
+START update_10_trial_00 forward
+DONE update_10_trial_00 714.8 s
+START gradient_10 objective
+DONE gradient_10 1391.3 s
+START update_11_trial_00 forward
+DONE update_11_trial_00 681.0 s
+START gradient_11 objective
+DONE gradient_11 1362.6 s
+START update_12_trial_00 forward
+DONE update_12_trial_00 678.1 s
+START gradient_12 objective
+DONE gradient_12 1338.5 s
+START update_13_trial_00 forward
+DONE update_13_trial_00 681.1 s
+START gradient_13 objective
+DONE gradient_13 1376.6 s
+START update_14_trial_00 forward
+DONE update_14_trial_00 681.4 s
+START gradient_14 objective
+DONE gradient_14 1386.5 s
+START update_15_trial_00 forward
+DONE update_15_trial_00 682.4 s
+START gradient_15 objective
+DONE gradient_15 1407.6 s
+START update_16_trial_00 forward
+DONE update_16_trial_00 689.2 s
+START gradient_16 objective
+DONE gradient_16 1400.6 s
+START update_17_trial_00 forward
+DONE update_17_trial_00 685.6 s
+START gradient_17 objective
+DONE gradient_17 1389.7 s
+START update_18_trial_00 forward
+DONE update_18_trial_00 696.5 s
+START gradient_18 objective
+DONE gradient_18 1419.1 s
+START update_19_trial_00 forward
+DONE update_19_trial_00 704.0 s
+START gradient_19 objective
+DONE gradient_19 1419.6 s
+START update_20_trial_00 forward
+DONE update_20_trial_00 703.4 s
+START gradient_20 objective
+DONE gradient_20 1501.7 s
+{"status": "complete", "termination": "predeclared_convergence", "accepted": [{"theta": [0.012905918429286303, 0.017139247908275968, 0.021711750774625952, 0.025], "objective": 0.0002526347713515753, "armijo_bound": 0.0006544302456233906, "alpha": 1.0, "label": "update_01_trial_00"}, {"theta": [0.024367657599822554, 0.03206805709664262, 0.04397822499175809, 0.05], "objective": 4.892651581962352e-05, "armijo_bound": 0.0002526054587328947, "alpha": 1.0, "label": "update_02_trial_00"}, {"theta": [0.03022288465439291, 0.04047265927752468, 0.06035108933594354, 0.06756349784854554], "objective": 4.413874008576314e-06, "armijo_bound": 4.89184334750788e-05, "alpha": 1.0, "label": "update_03_trial_00"}, {"theta": [0.029352565255117192, 0.04046982626083256, 0.0635370682635729, 0.07048024322490805], "objective": 2.3057405654156034e-06, "armijo_bound": 4.413581972789145e-06, "alpha": 1.0, "label": "update_04_trial_00"}, {"theta": [0.02689660849077536, 0.03939944853271808, 0.06609452758781664, 0.072648957723498], "objective": 1.0357700887749774e-06, "armijo_bound": 2.3055384489242543e-06, "alpha": 1.0, "label": "update_05_trial_00"}, {"theta": [0.02521177231681891, 0.03874286083850043, 0.06635131208356007, 0.07303156437387401], "objective": 7.482655568184296e-07, "armijo_bound": 1.0357259185117899e-06, "alpha": 1.0, "label": "update_06_trial_00"}, {"theta": [0.024170047566202914, 0.03863469244884914, 0.06590848094593141, 0.07315893531596263], "objective": 6.317236996587201e-07, "armijo_bound": 7.482497720885204e-07, "alpha": 1.0, "label": "update_07_trial_00"}, {"theta": [0.022943902888975836, 0.038893887526474415, 0.06501527809693693, 0.07363536163374092], "objective": 4.984619332733977e-07, "armijo_bound": 6.317060051788007e-07, "alpha": 1.0, "label": "update_08_trial_00"}, {"theta": [0.02148464182253928, 0.03958108568804741, 0.0636199049512303, 0.07484466822444641], "objective": 3.348561970843084e-07, "armijo_bound": 4.984393989705063e-07, "alpha": 1.0, "label": "update_09_trial_00"}, {"theta": [0.020382057185230423, 0.04037284830851448, 0.062168673185284976, 0.07661384728654563], "objective": 1.894687799674913e-07, "armijo_bound": 3.348356031627946e-07, "alpha": 1.0, "label": "update_10_trial_00"}, {"theta": [0.019946307495530006, 0.040790264123263836, 0.06109980654314032, 0.07831941185500486], "objective": 8.984067953076992e-08, "armijo_bound": 1.89454392294069e-07, "alpha": 1.0, "label": "update_11_trial_00"}, {"theta": [0.01994911629796253, 0.040694052792639955, 0.060471270671944556, 0.07949019561423039], "objective": 3.279237142592787e-08, "armijo_bound": 8.983232507158428e-08, "alpha": 1.0, "label": "update_12_trial_00"}, {"theta": [0.0200402211715315, 0.040320371259335776, 0.060141568098764996, 0.08002607601378912], "objective": 6.801567187820586e-09, "armijo_bound": 3.2788344096597026e-08, "alpha": 1.0, "label": "update_13_trial_00"}, {"theta": [0.020046595030137802, 0.040054826546993494, 0.06002763445786439, 0.08006754588425403], "objective": 5.999545424168059e-10, "armijo_bound": 6.800528088880913e-09, "alpha": 1.0, "label": "update_14_trial_00"}, {"theta": [0.02001505670158507, 0.039996781444476194, 0.0600058245967345, 0.08001196252262047], "objective": 1.9991847775879485e-11, "armijo_bound": 5.998512114459954e-10, "alpha": 1.0, "label": "update_15_trial_00"}, {"theta": [0.020002185800747502, 0.03999830962172419, 0.06000147491362755, 0.07999936560033379], "objective": 2.470380444204717e-13, "armijo_bound": 1.9988167817938102e-11, "alpha": 1.0, "label": "update_16_trial_00"}, {"theta": [0.020000214453664216, 0.03999984973437603, 0.06000026901462138, 0.07999966024473079], "objective": 2.1853389215040977e-15, "armijo_bound": 2.469917966566344e-13, "alpha": 1.0, "label": "update_17_trial_00"}, {"theta": [0.020000017157153507, 0.039999997829491214, 0.06000003081328313, 0.0799999562265119], "objective": 2.1533122249517937e-17, "armijo_bound": 2.1849334035627372e-15, "alpha": 1.0, "label": "update_18_trial_00"}, {"theta": [0.020000000616122275, 0.04000000082749697, 0.06000000135570862, 0.07999999796962888], "objective": 9.490066289708469e-20, "armijo_bound": 2.1529020355488546e-17, "alpha": 1.0, "label": "update_19_trial_00"}, {"theta": [0.020000000012688764, 0.04000000005074624, 0.05999999999380655, 0.07999999998720211], "objective": 1.6943347732996685e-22, "armijo_bound": 9.488223815105274e-20, "alpha": 1.0, "label": "update_20_trial_00"}], "convergence": {"gradient_inf": 5.994759594935392e-12, "minimum_updates_pass": true, "gradient_pass": true, "last_step_inf": 2.0175732334815066e-09, "relative_J_change": 9.473122941975472e-08, "step_pass": true, "objective_change_pass": true, "converged": true}, "regional_accuracy_pass": true, "J_initial": 0.0006544808228580242, "J_final": 1.6943347732996685e-22, "vp_final_m_s": [3060.0000000380664, 3120.000000152239, 3179.9999999814195, 3239.999999961606], "errors_m_s": [3.8066445995355025e-08, 1.522389538877178e-07, -1.8580522009870037e-08, -3.839386408799328e-08], "max_abs_error_m_s": 1.522389538877178e-07, "max_true_relative_residual": 9.999742859829852e-12, "gradient_check": {"fd": 0.0024437372453278705, "adjoint": 0.0024437372452990186, "absolute_error": 2.8851920852446256e-14, "relative_error": 1.1806474246610446e-11, "limit": 2.443787245327871e-06, "passed": true}}
