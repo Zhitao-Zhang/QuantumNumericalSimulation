@@ -27,6 +27,12 @@ def check(ok, message):
         raise RuntimeError(message)
 
 
+def save(path, value):
+    with path.open('x') as handle:
+        json.dump(value, handle, indent=2, allow_nan=False)
+        handle.write('\n')
+
+
 def binary_qubo_to_ising(q):
     """Convert E(x)=x.T Q x, x in {0,1}, to -s.T J s/2-h.T s."""
     q = np.asarray(q, dtype=np.float64)

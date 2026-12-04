@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/cim_fwi_step.py", line 191, in <module>
+    main()
+    ~~~~^^
+  File "/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/cim_fwi_step.py", line 186, in main
+    save(out/'summary.json',summary)
+    ^^^^
+NameError: name 'save' is not defined. Did you mean: 'wave'?
