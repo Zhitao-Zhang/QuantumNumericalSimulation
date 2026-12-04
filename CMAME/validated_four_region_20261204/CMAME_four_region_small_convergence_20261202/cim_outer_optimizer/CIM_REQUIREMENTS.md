@@ -1,0 +1,1 @@
+The CIM simulator reuses the repository package cimsim (AHC/CAC numerical simulator). Dependencies are NumPy and PyTorch. This is a software simulation of CIM dynamics on CPU, not an optical CIM device.

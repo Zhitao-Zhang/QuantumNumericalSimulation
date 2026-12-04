@@ -1,0 +1,97 @@
+{
+  "status": "complete",
+  "solver": "CIM-simulated AHC on binary-encoded QUBO",
+  "inner_linear_solver": "BiCGSTAB unchanged",
+  "theta_start": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "J_start": 0.0006544808228580255,
+  "gradient": [
+    -0.004193092273586193,
+    -0.00556848769601626,
+    -0.00705407948438022,
+    -0.008122421307249172
+  ],
+  "delta_theta": [
+    0.017857142857142856,
+    0.017857142857142856,
+    0.017857142857142856,
+    0.017857142857142856
+  ],
+  "theta_candidate": [
+    0.017857142857142856,
+    0.017857142857142856,
+    0.017857142857142856,
+    0.017857142857142856
+  ],
+  "J_candidate_exact": 0.00029570421098510806,
+  "armijo_bound": 0.0006544362905709518,
+  "accepted": true,
+  "local_linearized_grid_best_J": 0.00020119216218556356,
+  "local_grid_bits": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "local_linearized_J_selected": 0.00029625451543401695,
+  "cim_linearized_gap_to_discrete_best_J": 9.506235324845339e-05,
+  "exact_candidate_residual": 9.997283078850415e-12,
+  "regional_update_encoding": "3 binary spins per parameter, 8 levels over +/-0.025",
+  "forward_finite_difference_sensitivities": 4,
+  "finite_difference_step": 0.0025,
+  "elapsed_s": 657.6060163340298,
+  "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+  "objective_normalization": "0.5*||F(theta)-d||^2/||d||^2",
+  "note": "CIM directly selects an unconstrained binary-encoded update from a one-sided finite-difference local quadratic approximation. Full FEM forward validation decides acceptance.",
+  "cim_encoding": {
+    "qubo_energy": -0.0011491121561445208,
+    "energy_scale": 0.0003108857737841204,
+    "bits": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "cim_best_energy": -1.3109537363052368,
+    "cim_wall_time_s": 2.300733804702759,
+    "raw_candidates": 129,
+    "decoded_by": "direct three-bit regional increment encoding"
+  },
+  "gradient_source": "adjoint checked against four one-sided forward finite differences",
+  "finite_difference_gradient": [
+    -0.004176467442949028,
+    -0.005536051572314866,
+    -0.007058036438841121,
+    -0.00811293473375447
+  ],
+  "adjoint_gradient_relative_difference": 0.002954237686725241,
+  "independent_audit": "audit_real_step.json"
+}

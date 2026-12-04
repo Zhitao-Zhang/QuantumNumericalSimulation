@@ -1,0 +1,63 @@
+{
+  "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+  "observation_matches_recorded_sha256": true,
+  "objective_recomputed_from_waveform": 0.0002957042109851078,
+  "objective_matches_solver_metric": true,
+  "starting_objective_recomputed": 0.0006544808228580251,
+  "CIM_candidate_reproduces_from_seed": true,
+  "adjoint_gradient": [
+    -0.004193092273586193,
+    -0.00556848769601626,
+    -0.00705407948438022,
+    -0.008122421307249172
+  ],
+  "finite_difference_gradient": [
+    -0.004176467442949028,
+    -0.005536051572314866,
+    -0.007058036438841121,
+    -0.00811293473375447
+  ],
+  "FD_adjoint_relative_difference": 0.002954237686725241,
+  "FD_adjoint_check_passed_at_1_percent": true,
+  "parameter_bounds_passed": true,
+  "per_update_bound_passed": true,
+  "Armijo_bound": 0.0006544362905709515,
+  "Armijo_passed": true,
+  "linear_residual": 9.997283078850415e-12,
+  "linear_residual_passed": true,
+  "CIM_metadata": {
+    "qubo_energy": -0.0011491121561445208,
+    "energy_scale": 0.0003108857737841204,
+    "bits": [
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ],
+      [
+        0,
+        1,
+        1
+      ]
+    ],
+    "cim_best_energy": -1.3109537363052368,
+    "cim_wall_time_s": 2.323267936706543,
+    "raw_candidates": 129,
+    "decoded_by": "direct three-bit regional increment encoding"
+  },
+  "linearized_objective_at_CIM_candidate": 0.0002962545154340168,
+  "full_waveform_CIM_step_accepted": true,
+  "full_recovery_convergence_tested": false,
+  "reference_BFGS_first_step_J": 0.0002526347713515753,
+  "CIM_step_J_relative_to_BFGS_first_step": 0.17048104424863822
+}

@@ -1,0 +1,62 @@
+{
+  "status": "complete",
+  "solver": "CIM-simulated AHC on one-hot QUBO",
+  "inner_linear_solver": "BiCGSTAB unchanged",
+  "theta_start": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "J_start": 0.0006544808228580255,
+  "gradient": [
+    -0.004193092273586193,
+    -0.00556848769601626,
+    -0.00705407948438022,
+    -0.008122421307249172
+  ],
+  "delta_theta": [
+    -0.018750000000000003,
+    -0.006249999999999999,
+    -0.0125,
+    0.0
+  ],
+  "theta_candidate": [
+    -0.018750000000000003,
+    -0.006249999999999999,
+    -0.0125,
+    0.0
+  ],
+  "J_candidate_exact": 0.0008815138765101711,
+  "armijo_bound": 0.0006545009828102039,
+  "accepted": false,
+  "onehot_choices": {
+    "qubo_energy": -0.01928746890316462,
+    "energy_scale": 0.005057488625858055,
+    "indices": [
+      1,
+      3,
+      2,
+      4
+    ],
+    "cim_best_energy": -35.77140426635742,
+    "cim_wall_time_s": 1.403339147567749,
+    "raw_candidates": 65,
+    "raw_onehot_feasible_candidates": 0,
+    "decoded_by": "per-region maximum CIM spin, then QUBO rescoring"
+  },
+  "local_linearized_grid_best_J": 0.00020119216218556356,
+  "local_grid_candidate": [
+    8,
+    8,
+    8,
+    8
+  ],
+  "exact_candidate_residual": 9.990537610749337e-12,
+  "forward_finite_difference_sensitivities": 4,
+  "finite_difference_step": 0.0025,
+  "elapsed_s": 3228.72663579206,
+  "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+  "objective_normalization": "0.5*||F(theta)-d||^2/||d||^2",
+  "note": "CIM selects a discrete update from a one-sided finite-difference local quadratic approximation. Full FEM forward validation decides acceptance."
+}

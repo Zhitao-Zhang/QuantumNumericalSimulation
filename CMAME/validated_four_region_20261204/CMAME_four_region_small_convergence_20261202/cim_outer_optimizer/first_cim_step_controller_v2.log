@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/cim_fwi_step.py", line 187, in <module>
+    main()
+    ~~~~^^
+  File "/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/cim_fwi_step.py", line 144, in main
+    result=run_call(driver,observation,out/f'tangent_{region}','tangent',theta,direction)
+  File "/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/cim_fwi_step.py", line 115, in run_call
+    subprocess.run(command,check=True,stdout=log,stderr=subprocess.STDOUT)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/CMAME_four_region_small_fwi_20261130/c2_small_driver', '/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/CMAME_four_region_small_fwi_20261130/output/small_true_v2/S/seismograms.csv', '/Users/zzt/Desktop/量子/CMAME_four_region_cim_optimizer_20261204/first_cim_step_v2/tangent_0', 'tangent', '0,0,0,0', '1,0,0,0']' returned non-zero exit status 1.
