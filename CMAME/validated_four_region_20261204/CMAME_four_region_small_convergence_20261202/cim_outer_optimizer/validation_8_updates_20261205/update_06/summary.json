@@ -1,0 +1,109 @@
+{
+  "status": "complete",
+  "solver": "CIM-simulated AHC on binary-encoded QUBO",
+  "inner_linear_solver": "BiCGSTAB unchanged",
+  "theta_start": [
+    0.019559716507813955,
+    0.04109914211644297,
+    0.062416859364956806,
+    0.08044028349218604
+  ],
+  "J_start": 2.807252780836533e-07,
+  "gradient": [
+    -2.685956522081774e-05,
+    0.0001118819117629209,
+    0.00016093049808601806,
+    8.310006007973634e-05
+  ],
+  "finite_difference_gradient": [
+    -2.6763773548488273e-05,
+    0.00011159052850263911,
+    0.00016045901817025998,
+    8.263260332978133e-05
+  ],
+  "adjoint_gradient_relative_difference": 0.003408388013180095,
+  "gradient_source": "adjoint, checked against forward-FD",
+  "delta_theta": [
+    -0.0009807064451895602,
+    -0.0009807064451895602,
+    -0.0029421193355686805,
+    0.0009807064451895602
+  ],
+  "theta_candidate": [
+    0.018579010062624395,
+    0.04011843567125341,
+    0.05947474002938813,
+    0.0814209899373756
+  ],
+  "J_candidate_exact": 4.948926594353661e-08,
+  "armijo_bound": 2.806777418907708e-07,
+  "accepted": true,
+  "cim_encoding": {
+    "qubo_energy": -8.496413002822613e-06,
+    "energy_scale": 4.294131501246115e-06,
+    "bits": [
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ],
+    "cim_best_energy": -0.7705413103103638,
+    "cim_wall_time_s": 2.005808115005493,
+    "raw_candidates": 129,
+    "decoded_by": "direct three-bit regional increment encoding"
+  },
+  "local_linearized_grid_best_J": 3.243183543890593e-08,
+  "local_grid_bits": [
+    0,
+    0,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    0,
+    1,
+    1,
+    0
+  ],
+  "local_linearized_J_selected": 4.896633384538618e-08,
+  "cim_linearized_gap_to_discrete_best_J": 1.6534498406480253e-08,
+  "exact_candidate_residual": 9.986056718705978e-12,
+  "regional_update_encoding": "3 binary spins per parameter, 8 levels inside feasible interval",
+  "update_radius": 0.006864945116326921,
+  "increment_lower": [
+    -0.006864945116326921,
+    -0.006864945116326921,
+    -0.006864945116326921,
+    -0.006864945116326921
+  ],
+  "increment_upper": [
+    0.006864945116326921,
+    0.006864945116326921,
+    0.006864945116326921,
+    0.006864945116326921
+  ],
+  "forward_finite_difference_sensitivities": 4,
+  "finite_difference_step": 0.0025,
+  "elapsed_s": 3411.789696291904,
+  "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+  "objective_normalization": "0.5*||F(theta)-d||^2/||d||^2",
+  "note": "CIM directly selects an unconstrained binary-encoded update from a one-sided finite-difference local quadratic approximation. Full FEM forward validation decides acceptance."
+}
