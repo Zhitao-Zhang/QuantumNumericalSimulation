@@ -1,0 +1,4 @@
+{"kernel": "_coupling_partials", "hardware_ops": {"FFMA": 256}, "tensor": [], "ftz_ptx": []}
+{"kernel": "_advance", "hardware_ops": {"FADD": 39, "FMUL": 44}, "tensor": [], "ftz_ptx": []}
+{"kernel": "_project_delta", "hardware_ops": {"FADD": 43, "FFMA": 1, "FMUL": 1}, "tensor": [], "ftz_ptx": []}
+{"kernel": "_advance_tile", "hardware_ops": {"FADD": 29, "FMUL": 24}, "tensor": [], "ftz_ptx": []}

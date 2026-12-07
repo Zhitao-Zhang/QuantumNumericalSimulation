@@ -1,0 +1,21 @@
+test_cac_projects_only_tiles_containing_many_flips (test_cuda_solver.CudaSolverTest.test_cac_projects_only_tiles_containing_many_flips) ... ok
+test_cached_graph_reads_new_inputs_and_returns_independent_results (test_cuda_solver.CudaSolverTest.test_cached_graph_reads_new_inputs_and_returns_independent_results) ... ok
+test_contracting_thousand_spin_case_scores_by_step_57 (test_cuda_solver.CudaSolverTest.test_contracting_thousand_spin_case_scores_by_step_57) ... ok
+test_flip_energy_includes_edges_and_asymmetric_couplings (test_cuda_solver.CudaSolverTest.test_flip_energy_includes_edges_and_asymmetric_couplings) ... ok
+test_masked_sparse_score_handles_word_boundaries_and_many_flips (test_cuda_solver.CudaSolverTest.test_masked_sparse_score_handles_word_boundaries_and_many_flips) ... ok
+test_partial_products_keep_fp32_mantissa_and_cover_edges (test_cuda_solver.CudaSolverTest.test_partial_products_keep_fp32_mantissa_and_cover_edges) ... ok
+test_same_seed_repeats_identical_large_batch_trajectories (test_cuda_solver.CudaSolverTest.test_same_seed_repeats_identical_large_batch_trajectories) ... ok
+test_seeded_results_and_no_scalar_readbacks (test_cuda_solver.CudaSolverTest.test_seeded_results_and_no_scalar_readbacks) ... ok
+test_short_ahc_scores_the_last_state_without_projecting_its_amplitude (test_cuda_solver.CudaSolverTest.test_short_ahc_scores_the_last_state_without_projecting_its_amplitude) ... ok
+test_small_native_fp32_energy_increments_survive_a_large_quadratic_form (test_cuda_solver.CudaSolverTest.test_small_native_fp32_energy_increments_survive_a_large_quadratic_form) ... ok
+test_smart_batches_ahc_settings_and_preserves_seeded_results (test_cuda_solver.CudaSolverTest.test_smart_batches_ahc_settings_and_preserves_seeded_results) ... ok
+test_terminal_probe_uses_captured_prefix_and_continues_active_rows (test_cuda_solver.CudaSolverTest.test_terminal_probe_uses_captured_prefix_and_continues_active_rows) ... ok
+test_texture_graph_rechecks_mutable_matrix_and_draws_one_initial_state (test_cuda_solver.CudaSolverTest.test_texture_graph_rechecks_mutable_matrix_and_draws_one_initial_state) ... ok
+test_texture_projection_keeps_overfull_columns_and_partial_tiles (test_cuda_solver.CudaSolverTest.test_texture_projection_keeps_overfull_columns_and_partial_tiles) ... ok
+test_tiled_ahc_uses_solver_parameters_and_partial_last_word (test_cuda_solver.CudaSolverTest.test_tiled_ahc_uses_solver_parameters_and_partial_last_word) ... ok
+test_zero_amplitude_terminal_state_matches_the_last_scored_step (test_cuda_solver.CudaSolverTest.test_zero_amplitude_terminal_state_matches_the_last_scored_step) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 5.987s
+
+OK
