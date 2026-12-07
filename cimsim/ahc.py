@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from typing import Optional, Callable
 
-from .ising import IsingResult
+from .ising import IsingResult, _supports_cuda_loop
 
 # Small-matrix CIM loops are bottlenecked by thread-sync at high thread counts
 if torch.get_num_threads() > 8:
@@ -37,6 +37,13 @@ def solve_ahc(
 ) -> IsingResult:
     if device is None:
         device = torch.device('cpu')
+
+    if (not save_trajectories and noise == 0 and pump_schedule is None
+            and feedback_schedule is None and num_timesteps > 0 and dt > 0
+            and _supports_cuda_loop(J, h, device, batch_size)):
+        from ._cuda import constant_solve
+        return constant_solve(J, h, int(num_timesteps / dt), batch_size, device, False,
+                              (dt, r, mu, beta, eps, a0, 0.0, 0.0))
 
     J_t = torch.from_numpy(np.ascontiguousarray(J)).float().to(device)
     N = J_t.shape[0]

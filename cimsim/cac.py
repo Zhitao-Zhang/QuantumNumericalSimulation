@@ -10,7 +10,7 @@ import numpy as np
 import torch
 from typing import Optional, Callable
 
-from .ising import IsingResult
+from .ising import IsingResult, _supports_cuda_loop
 
 if torch.get_num_threads() > 8:
     torch.set_num_threads(4)
@@ -41,13 +41,21 @@ def solve_cac(
     if device is None:
         device = torch.device('cpu')
 
+    N = J.shape[0]
+    if r is None:
+        r = 0.8 - (N / 220.0) ** 2
+
+    if (not save_trajectories and noise == 0 and pump_schedule is None
+            and feedback_schedule is None and num_timesteps > 0 and nonlinearity is None
+            and _supports_cuda_loop(J, h, device, batch_size)):
+        from ._cuda import constant_solve
+        return constant_solve(J, h, num_timesteps, batch_size, device, True,
+                              (dt, r, mu, beta, gamma, alpha, rho, delta))
+
     J_t = torch.from_numpy(np.ascontiguousarray(J)).float().to(device)
-    N = J_t.shape[0]
     has_h = h is not None
     h_t = torch.from_numpy(np.ascontiguousarray(h)).float().to(device) if has_h else None
 
-    if r is None:
-        r = 0.8 - (N / 220.0) ** 2
     if nonlinearity is None:
         nonlinearity = torch.tanh
 
