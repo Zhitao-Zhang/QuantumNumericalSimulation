@@ -1,5 +1,7 @@
 """Ising problem definition and energy computation."""
 
+from importlib.util import find_spec
+
 import numpy as np
 import torch
 from dataclasses import dataclass
@@ -55,3 +57,18 @@ def validate_ising(J: np.ndarray, h: Optional[np.ndarray] = None):
     if h is not None:
         assert h.ndim == 1 and h.shape[0] == J.shape[0], \
             "h must be 1-D with same size as J"
+
+
+def _uses_split_projection(n, batch_size):
+    return 32 <= batch_size <= 128 and 512 <= n <= 2048
+
+
+def _supports_cuda_loop(J, h, device, batch_size):
+    return (torch.device(device).type == "cuda" and torch.version.cuda is not None
+            and J.ndim == 2 and J.shape[0] == J.shape[1] and 0 < len(J) <= 4096
+            and (h is None or h.shape == (len(J),)) and batch_size > 0
+            and torch.get_default_dtype() == torch.float32
+            and tuple(map(int, torch.__version__.split(".")[:2])) >= (2, 5)
+            and torch.get_float32_matmul_precision() == "highest"
+            and torch.cuda.get_device_capability(device)[0] >= 8
+            and find_spec("triton") is not None)

@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -67,8 +68,16 @@ def binary_increment_qubo(residual, sensitivities, observed_energy, *, lower=Non
 def choose_binary_cim_update(q, offset, design, seed, timesteps, batch_size):
     torch.manual_seed(seed)
     coupling, field, scale = binary_qubo_to_ising(q)
+    requested_device = os.environ.get('CIM_DEVICE', 'auto')
+    device = (torch.device('cuda') if requested_device == 'auto' and torch.cuda.is_available()
+              else torch.device('cpu') if requested_device == 'auto'
+              else torch.device(requested_device))
+    if device.type == 'cuda':
+        if not torch.cuda.is_available():
+            raise RuntimeError(f'CIM_DEVICE={device} requested, but CUDA is unavailable')
+        torch.set_float32_matmul_precision('highest')
     result = cim_solve(coupling, h=field, num_timesteps=timesteps,
-                       batch_size=batch_size, algorithm='ahc', device=torch.device('cpu'))
+                       batch_size=batch_size, algorithm='ahc', device=device)
     candidates = [result.best_spins, *result.all_best_spins]
     best = None
     for spins in candidates:
@@ -85,6 +94,8 @@ def choose_binary_cim_update(q, offset, design, seed, timesteps, batch_size):
     return delta, dict(qubo_energy=best[0], energy_scale=scale,
                        bits=bits.reshape(4,3).tolist(), cim_best_energy=result.best_energy,
                        cim_wall_time_s=result.wall_time, raw_candidates=len(candidates),
+                       cim_device=str(device),
+                       cim_simulator_commit='b1024ac5e4eb601167676d2689f6789aeb39076b',
                        decoded_by='direct three-bit regional increment encoding')
 
 def run_call(driver, observation, output, mode, theta, direction):

@@ -1,0 +1,21 @@
+{
+  "files": {
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/__init__.py": "31855abfe3fc286716f50b757932ba2a28630abfc3871287f880850e9c3c799a",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_cuda.py": "34514317d7b9df85a9b36f933c70a8140b64ab10c7b2804cff05d23d52e0a6e6",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_sparse_cuda.py": "1c6bd75e2583c72509e9763712580570cefa71873c516720dc62ed17b7caf005",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_texture_projection.cu": "85f50dc0757bc9a7451482e79ecd2b77542717e043674666c03d28eb64369c70",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/ahc.py": "e6f6063a2e817f9d0bdc0dc9b7bf70851c5c05d7e9ce618c0ab84395f1166360",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/cac.py": "8d5f11d6df6355ef57947d00e4b3e4c7ba7f39b991fa9dfc6f4f1c51bb9bf037",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/ising.py": "0017246634429a1e0771a3cf03d0720e2ad9fb1c35d317a050362a5c784c22c1",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/solver.py": "feaff0886ede563706ac3eead390cc705c4dac7b60b66c9b3673b5de41355151",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cim_fwi_step.py": "28830a1c0b636aa2950a9cafcd90ffce1796a39f9da7bfd8fb734ed546223268",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/run_cim_recovery.py": "fe1f484f9cdd9f9899ecf5c207fd650b5888dc7aa90a444ad714348b2a611a58",
+    "CMAME_four_region_small_fwi_20261130/output/small_true_v2/S/seismograms.csv": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+    "CMAME_four_region_small_convergence_20261202/output/protocol_used.json": "8713a54cfa18ee18a2434651301c22ca6949f42c291903c9abfe5b413e8398ba",
+    "CMAME_four_region_small_convergence_20261202/scoring_only/truth.json": "b45e165b477aff812fd4a54b4c3ff64a122c31c6adce0a4b4d7b4327985259b2",
+    "CMAME_four_region_small_fwi_20261130/build_small.sh": "109971fc2638daa8dc5fa11516957448e270454eaedcdc08f3bfd7b49bbdb170"
+  },
+  "reference_binary_sha256": "11730f7e84f3ebb4b9a05634755d3c679ccd284f8cfc9d6a7b43e541b4193252",
+  "reference_gpu": "NVIDIA A100-PCIE-40GB",
+  "simulator_commit": "b1024ac5e4eb601167676d2689f6789aeb39076b"
+}

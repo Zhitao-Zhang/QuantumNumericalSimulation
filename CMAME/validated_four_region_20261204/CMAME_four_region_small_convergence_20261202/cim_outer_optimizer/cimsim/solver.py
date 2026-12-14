@@ -12,7 +12,7 @@ from typing import Optional
 
 from .ahc import solve_ahc
 from .cac import solve_cac
-from .ising import IsingResult
+from .ising import IsingResult, _supports_cuda_loop, _uses_split_projection
 
 
 # Parameter grids chosen to cover the sweet spots for different problem families
@@ -40,9 +40,14 @@ def solve(
     results = []
 
     if algorithm in ('ahc', 'both'):
-        for eps in _AHC_EPS_GRID:
+        settings = [(eps, batch_size) for eps in _AHC_EPS_GRID]
+        if (device is not None and num_timesteps > 0
+                and _uses_split_projection(len(J), batch_size)
+                and _supports_cuda_loop(J, h, device, batch_size)):
+            settings = [(tuple(_AHC_EPS_GRID), len(_AHC_EPS_GRID) * batch_size)]
+        for eps, trials in settings:
             r = solve_ahc(
-                J, h=h, num_timesteps=num_timesteps, batch_size=batch_size,
+                J, h=h, num_timesteps=num_timesteps, batch_size=trials,
                 eps=eps, noise=0, save_trajectories=False, device=device,
             )
             results.append(r)
