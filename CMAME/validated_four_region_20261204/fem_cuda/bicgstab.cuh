@@ -5,6 +5,9 @@
 #include <cmath>
 #include <stdexcept>
 #include <vector>
+#include <string_view>
+#include <unordered_map>
+#include "neighbors.h"
 
 #include "forward_api.h"
 
@@ -61,17 +64,43 @@ void each(int count, F f) {
 }
 
 struct Matrix {
-    const int *rows, *columns;
-    const double *values;
+    struct Pattern { double weights[18]; };
+    const int* index;
+    const Pattern* patterns;
 
-    Matrix(Storage& mem, const femla::SparseMatrixCSR& a)
-        : rows(mem.upload(a.rowptr)), columns(mem.upload(a.colind)), values(mem.upload(a.values)) {
+    Matrix(Storage& mem, const femla::SparseMatrixCSR& a) {
         if (a.n != n) throw std::invalid_argument("unexpected FEM matrix size");
+        std::vector<int> ids(n);
+        std::vector<Pattern> unique;
+        unique.reserve(n);  // Keep the byte views valid until upload.
+        std::unordered_map<std::string_view,int> lookup;
+        for (int i=0; i<n; ++i) {
+            unique.push_back({});
+            auto& row = unique.back();
+            for (int k=a.rowptr[i]; k<a.rowptr[i+1]; ++k) {
+                const int j = a.colind[k];
+                const int slot = p1::slot(i,j) + 9*(j/femcfg::Nnodes);
+                row.weights[slot] = a.values[k];
+            }
+            std::string_view bytes(reinterpret_cast<const char*>(row.weights),sizeof(row.weights));
+            auto it = lookup.emplace(bytes, int(unique.size()-1));
+            ids[i] = it.first->second;
+            if (!it.second) unique.pop_back();
+        }
+        index = mem.upload(ids);
+        patterns = mem.upload(unique);
     }
 
     __device__ double row(int i, const double* x) const {
+        constexpr int nodes = femcfg::Nnodes;
+        const auto& weights = patterns[index[i]].weights;
         double sum = 0;
-        for (int k = rows[i]; k < rows[i+1]; ++k) sum += values[k]*x[columns[k]];
+        // Ascending column order, including zero padding at mesh boundaries.
+        #pragma unroll
+        for (int k=0; k<18; ++k) {
+            const int j = i%nodes + (k/9)*nodes + (k%9/3-1)*femcfg::Nx + k%3-1;
+            if (unsigned(j) < unsigned(n)) sum += weights[k] * x[j];
+        }
         return sum;
     }
 };

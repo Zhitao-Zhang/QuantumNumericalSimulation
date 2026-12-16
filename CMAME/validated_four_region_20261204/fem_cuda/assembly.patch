@@ -1,0 +1,66 @@
+--- assembler.cpp
++++ wave_assembly.cpp
+@@ -12,5 +12,5 @@
+  *  正规二阶差分（不像 velocity-stress collocated 那样跳中心 → 2Δx 各向异性）。
+  * ===========================================================================*/
+-#include "assembler.h"
++#include "stencil_rows.h"
+
+ #include <algorithm>
+@@ -32,5 +32,5 @@
+ using femcfg::NABS;
+
+-using femla::RowMap;
++
+
+ PmlCoefficients pml_coefficients(double damp_x, double damp_z, double dt)
+@@ -99,9 +99,9 @@
+     out.damp_max  = dmax;
+
+-    std::vector<RowMap> rowsA(Ntot);
+-    std::vector<RowMap> rowsKeff(Ntot);   // K + P + condensed CN correction
+-    std::vector<RowMap> rowsC(Ntot);      // PML 阻尼
+-    std::vector<RowMap> rowsKxx(Ntot);    // x 向刚度块（驱动 ψ_xx）
+-    std::vector<RowMap> rowsKzz(Ntot);    // z 向刚度块（驱动 ψ_zz）
++    StencilRows<2> rowsA;
++    StencilRows<2> rowsKeff;
++    StencilRows<1> rowsC;
++    StencilRows<2> rowsKxx;
++    StencilRows<2> rowsKzz;
+
+     // ---- 遍历三角形装配 ----
+@@ -261,19 +261,14 @@
+     // ---- 构造 CSR ----
+     out.Ntot = Ntot;
+-    out.A.build_from_rows(Ntot, rowsA);
+-    out.K_eff.build_from_rows(Ntot, rowsKeff);
+-    out.C.build_from_rows(Ntot, rowsC);
+-    out.K_xx.build_from_rows(Ntot, rowsKxx);
+-    out.K_zz.build_from_rows(Ntot, rowsKzz);
+-    rowsA.clear(); rowsA.shrink_to_fit();
+-    rowsKeff.clear(); rowsKeff.shrink_to_fit();
+-    rowsC.clear(); rowsC.shrink_to_fit();
+-    rowsKxx.clear(); rowsKxx.shrink_to_fit();
+-    rowsKzz.clear(); rowsKzz.shrink_to_fit();
+-
+-    // Assemble mass directly after releasing the large temporary maps.
++    rowsA.finish(out.A);
++    rowsKeff.finish(out.K_eff);
++    rowsC.finish(out.C);
++    rowsKxx.finish(out.K_xx);
++    rowsKzz.finish(out.K_zz);
++
++    // Assemble mass after releasing the stiffness stencils.
+     // Do not reconstruct M by subtracting stiffness/damping from A: that can
+     // lose precision. Keep the existing A/K/C summation order unchanged.
+-    std::vector<RowMap> rowsM(Ntot);
++    StencilRows<1> rowsM;
+     for (const auto& t: mesh.triangles) {
+         const double rho=mat.at_cell(t.cell_id).rho;
+@@ -286,5 +281,5 @@
+                     +=rho*(a==b ? md : mo);
+     }
+-    out.M.build_from_rows(Ntot,rowsM);
++    rowsM.finish(out.M);
+
+     if (verbose) printf("[assemble] nnz(A)=%d nnz(Keff)=%d nnz(C)=%d nnz(Kxx)=%d nnz(Kzz)=%d  (%.2f s)\n",

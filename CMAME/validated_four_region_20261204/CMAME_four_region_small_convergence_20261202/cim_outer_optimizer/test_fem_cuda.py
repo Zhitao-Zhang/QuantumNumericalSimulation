@@ -19,6 +19,100 @@ THETA = "0.01,-0.02,0.03,0.04"
 DIRECTION = "1,-2,3,-4"
 
 
+def test_wave_assembly(tmp_path):
+    src = SMALL / "source_snapshot"
+    cuda = ROOT / "fem_cuda"
+    subprocess.run(["make", "-s", "-j6", "-C", src, "BUILD_DIR=" + str(tmp_path),
+                    "CPPFLAGS=" + FLAGS, "CXXFLAGS=-O3 -std=c++14", "all"], check=True)
+    lib = tmp_path / "libcmame_forward.a"
+    probe = tmp_path / "probe.cpp"
+    probe.write_text("""
+#include "assembler.h"
+#include <cstdio>
+
+template<class T> void dump(const std::vector<T>& data) {
+    auto size = data.size();
+    std::fwrite(&size, sizeof(size), 1, stdout);
+    std::fwrite(data.data(), sizeof(T), size, stdout);
+}
+
+int main() {
+    auto model = femmat::ModelInput::default_model();
+    for (size_t i=0; i<model.vp.size(); ++i) model.vp[i] += i%37;
+    femmesh::Mesh mesh(false);
+    for (bool free_top : {true, false}) {
+        femasm::ElastSystem sys;
+        femasm::build_system(mesh, femmat::Material(model), femcfg::dt, free_top, sys, false);
+        for (auto p : {&sys.A, &sys.K_eff, &sys.C, &sys.M, &sys.K_xx, &sys.K_zz}) {
+            dump(p->rowptr);
+            dump(p->colind);
+            dump(p->values);
+            dump(p->diag);
+        }
+    }
+}
+""")
+
+    def run_probe(*objects):
+        exe = tmp_path / "probe"
+        subprocess.run(["g++", "-O3", "-std=c++14", *FLAGS.split(), "-I", src, probe,
+                        *objects, lib, "-o", exe], check=True)
+        return subprocess.check_output([exe])
+
+    reference = run_probe()
+    obj = tmp_path / "wave_assembly.o"
+    subprocess.run(["bash", cuda / "assemble.sh", src, obj, FLAGS], check=True)
+    assert run_probe(obj) == reference
+
+
+@unittest.skipUnless(torch.cuda.is_available(), "CUDA required")
+def test_matrix_rows(tmp_path):
+    src = SMALL / "source_snapshot"
+    cuda = ROOT / "fem_cuda"
+    probe = tmp_path / "rows.cu"
+    probe.write_text("""
+#include "bicgstab.cuh"
+#include <iostream>
+int main() {
+    using namespace gpu;
+    using namespace femcfg;
+    std::vector<femla::RowMap> rows(n);
+    std::vector<double> input(n), expected, actual(n);
+    for (int i = 0; i < n; ++i) {
+        input[i] = std::sin(0.12*i);
+        if (i%29 == 0) continue;
+        for (int dz=-1; dz<=1; ++dz) for (int dx=-1; dx<=1; ++dx) {
+            int x=i%Nx+dx, z=i%Nnodes/Nx+dz;
+            if (x<0 || x>=Nx || z<0 || z>=Nz) continue;
+            for (int comp=0; comp<2; ++comp)
+                rows[i][x+z*Nx+comp*Nnodes] = 0.1*(dx+dz*5+comp+i%3);
+        }
+    }
+    femla::SparseMatrixCSR a;
+    a.build_from_rows(n,rows);
+    a.multiply(input,expected);
+    Storage mem;
+    Matrix mat(mem,a);
+    auto x=mem.upload(input), y=mem.allocate();
+    each(n, [=] __device__ (int i) { y[i]=mat.row(i,x); });
+    check(cudaMemcpy(actual.data(),y,n*sizeof(double),cudaMemcpyDeviceToHost));
+    if (actual != expected) return 1;
+    a.colind[0] = Nx*5;
+    try {
+        Matrix invalid(mem,a);
+    } catch (const std::invalid_argument&) {
+        return 0;
+    }
+    return 2;
+}
+""")
+    exe = tmp_path / "rows"
+    subprocess.run(["nvcc", "-std=c++17", "-arch=native", "--extended-lambda",
+                    "--fmad=false", "-O3", *FLAGS.split(), "-I", cuda, "-I", src,
+                    probe, src / "sparse_matrix.cpp", "-lcublas", "-o", exe], check=True)
+    subprocess.run([exe], check=True)
+
+
 def run_case(work, binary, mode, label):
     dest = work / label
     subprocess.run([work / binary, work / "obs/seismograms.csv", dest,
@@ -156,6 +250,9 @@ def test_invalid_fem_results():
 
 if __name__ == "__main__":
     test_invalid_fem_results()
+    with tempfile.TemporaryDirectory() as tmp:
+        test_wave_assembly(Path(tmp))
+        test_matrix_rows(Path(tmp))
     test_fem_cuda()
     with tempfile.TemporaryDirectory() as tmp:
         test_frozen_grid(Path(tmp))
