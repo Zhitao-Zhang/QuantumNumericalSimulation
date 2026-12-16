@@ -1,0 +1,43 @@
+{
+  "base_commit": "d815e6355148af1b9f5a547ad5e3f6642c5b6f04",
+  "check_only": {
+    "gpu": "NVIDIA RTX PRO 5000 72GB Blackwell",
+    "fem_backend": "cuda",
+    "torch": "2.8.0+cu128",
+    "cuda": "12.8",
+    "binary_sha256": "bfbdcdaa436687b2960e54491a7fa57ff01b99a4c56dcc38e98ddb36a868d733",
+    "matches_reference_binary": false,
+    "observation_sha256": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
+    "fem_check": {
+      "max_residual": 9.99888151692708e-12,
+      "channel_relative_errors": [
+        6.777335571163722e-13,
+        7.477049742164324e-13,
+        7.403589408967486e-13,
+        9.142056651622965e-13,
+        3.752203381602465e-13,
+        3.564585648413276e-13
+      ],
+      "max_channel_relative_error": 9.142056651622965e-13,
+      "objective_relative_error": 1.8205853341252882e-12,
+      "gradient_relative_error": 1.226676392232776e-12
+    }
+  },
+  "first_update": {
+    "binary_sha256": "3971c6837ecdf541f720bedfa51bb57138394c4839692d83614d1356a1f11db1",
+    "cim_device": "cuda",
+    "cuda_fem_max_residuals": {
+      "baseline": 9.99888151692708e-12,
+      "finite_difference_0": 9.985907312016897e-12,
+      "finite_difference_1": 9.998733264298694e-12,
+      "finite_difference_2": 9.993690431880602e-12,
+      "finite_difference_3": 9.98794181388179e-12,
+      "trial_forward": 9.995631550569042e-12
+    },
+    "adjoint_fd_relative_error": 0.00295423769362955,
+    "objective_start": 0.0006544808228568325,
+    "objective_end": 0.00022413639122975394,
+    "armijo_bound": 0.0006544244677867489,
+    "audit_passed": true
+  }
+}

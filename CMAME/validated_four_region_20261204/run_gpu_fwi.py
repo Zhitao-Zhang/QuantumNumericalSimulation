@@ -13,10 +13,45 @@ SMALL = 'CMAME_four_region_small_fwi_20261130'
 SOLVER = Path('CMAME_four_region_small_convergence_20261202/cim_outer_optimizer')
 
 
+def _compare_initial(actual, reference):
+    import numpy as np
+
+    gpu = json.loads((actual / 'metrics.json').read_text())
+    cpu = json.loads((reference / 'metrics.json').read_text())
+    if gpu['fem_backend'] != 'cuda' or any(gpu[key] != cpu[key] for key in (
+            'status', 'mode', 'theta', 'nx', 'nz', 'nt', 'dt', 'region_cell_counts', 'tape_bytes')):
+        raise ValueError('unexpected CUDA FEM case or backend')
+    residuals = [gpu['initial_residual'], gpu['forward_residual'], *gpu['adjoint_residuals']]
+    if len(residuals) != 3 or not all(0 <= r <= 1.01e-11 for r in residuals):
+        raise ValueError(f'invalid FEM residuals: {residuals}')
+
+    def relative_error(a, b, label):
+        if np.shape(a) != np.shape(b) or not np.linalg.norm(b) > 0:
+            raise ValueError(f'invalid reference or shape for {label}')
+        error = float(np.linalg.norm(np.subtract(a, b)) / np.linalg.norm(b))
+        if not error < 1e-8:
+            raise ValueError(f'{label} relative error: {error}')
+        return error
+
+    def samples(path):
+        return np.loadtxt(path / 'prediction/seismograms.csv', delimiter=',', skiprows=1)
+
+    a, b = samples(actual), samples(reference)
+    if (a.shape != (cpu['nt'], 8) or a.shape != b.shape or
+            not np.allclose(a[:, :2], b[:, :2], rtol=1e-12, atol=1e-12)):
+        raise ValueError('FEM time axis or source mismatch')
+    channels = [relative_error(a[:, i], b[:, i], f'channel {i-2}') for i in range(2, 8)]
+    return dict(max_residual=max(residuals), channel_relative_errors=channels,
+                max_channel_relative_error=max(channels),
+                objective_relative_error=relative_error(gpu['J'], cpu['J'], 'objective'),
+                gradient_relative_error=relative_error(gpu['region_gradients'],
+                                                       cpu['region_gradients'], 'gradient'))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path, help='new run directory')
-    parser.add_argument('--check-only', action='store_true', help='build FEM and run CUDA/QUBO checks')
+    parser.add_argument('--check-only', action='store_true', help='check CUDA/QUBO and compare the initial FEM shot to the CPU archive')
     args = parser.parse_args()
     dest = args.destination.resolve()
     manifest = json.loads((ROOT / 'gpu_case_manifest.json').read_text())
@@ -28,12 +63,19 @@ def main():
     if not torch.cuda.is_available():
         parser.error('CUDA device unavailable in this PyTorch environment')
     device = torch.cuda.get_device_name(0)
-    subprocess.run([sys.executable, ROOT / 'reproduce.py', dest, '--build-only'], check=True)
+    subprocess.run([sys.executable, ROOT / 'reproduce.py', dest, '--build-only', '--cuda-fem'], check=True)
     binary_sha = hashlib.sha256((dest / SMALL / 'c2_small_driver').read_bytes()).hexdigest()
     subprocess.run([sys.executable, ROOT / SOLVER / 'test_cim_qubo.py'], check=True)
-    metadata = dict(gpu=device, torch=str(torch.__version__), cuda=torch.version.cuda,
+    metadata = dict(gpu=device, fem_backend='cuda', torch=str(torch.__version__), cuda=torch.version.cuda,
                     binary_sha256=binary_sha, matches_reference_binary=binary_sha==manifest['reference_binary_sha256'],
                     observation_sha256=manifest['files'][SMALL+'/output/small_true_v2/S/seismograms.csv'])
+    if args.check_only:
+        actual = dest / 'initial'
+        reference = ROOT / SMALL / 'output/recovery_360x220_v1/initial'
+        subprocess.run([dest / SMALL / 'c2_small_driver',
+                        dest / SMALL / 'output/small_true_v2/S/seismograms.csv',
+                        actual, 'objective', '0,0,0,0', '0,0,0,0'], check=True)
+        metadata['fem_check'] = _compare_initial(actual, reference)
     (dest/'gpu_environment.json').write_text(json.dumps(metadata, indent=2))
     print(json.dumps(metadata), flush=True)
     if args.check_only:

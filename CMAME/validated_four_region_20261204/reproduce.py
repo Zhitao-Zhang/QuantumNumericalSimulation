@@ -21,10 +21,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('destination', type=Path, help='new directory, must not already exist')
     parser.add_argument('--build-only', action='store_true', help='prepare and compile without propagation')
+    parser.add_argument('--cuda-fem', action='store_true', help='build the four-region CIM driver with CUDA')
     parser.add_argument('--optimizer', choices=('cim', 'bfgs'), default='cim')
     parser.add_argument('--max-updates', type=int, default=20, choices=range(1, 21),
                         metavar='1..20', help='number of CIM model updates')
     args = parser.parse_args()
+    if args.cuda_fem and args.optimizer != 'cim':
+        parser.error('--cuda-fem requires the CIM driver')
     dest = args.destination.resolve()
     dest.mkdir(parents=True, exist_ok=False)
     for name in (OLD, NEW):
@@ -43,7 +46,19 @@ def main():
     shutil.copytree(ROOT / OLD / 'inputs', old / 'inputs')
     shutil.copy2(ROOT / OLD / 'build_small.sh', old / 'build_small.sh')
     shutil.copy2(ROOT / NEW / 'audit_recovery.py', new / 'audit_recovery.py')
-    run(['bash', 'build_small.sh'], old)
+    if args.cuda_fem:
+        shutil.copytree(ROOT / 'fem_cuda', dest / 'fem_cuda')
+        # Source the frozen build to reuse the exact grid flags and library identity.
+        run(['bash', '-c', """
+            source build_small.sh
+            mv c2_small_driver c2_small_driver.cpu
+            library="source_snapshot/$dir/libcmame_forward.a"
+            bash ../fem_cuda/build.sh source_snapshot "$library" c2_small_driver "$flags"
+            source_snapshot/$dir/fem_forward --build-info > build_info.txt
+            sha256sum c2_small_driver "$library" >> build_info.txt
+        """], old)
+    else:
+        run(['bash', 'build_small.sh'], old)
     for name in ('c2_small_driver', 'build_info.txt'):
         shutil.copy2(old / name, new / name)
     if args.optimizer == 'cim':
