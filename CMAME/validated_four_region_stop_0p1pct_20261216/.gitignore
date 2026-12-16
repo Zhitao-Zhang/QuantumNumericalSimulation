@@ -1,0 +1,9 @@
+**/__pycache__/
+*.py[cod]
+CMAME_four_region_small_fwi_20261130/c2_small_driver
+CMAME_four_region_small_fwi_20261130/build_info.txt
+CMAME_four_region_small_fwi_20261130/source_snapshot/build/
+*-run/
+bfgs-run/
+cpu-run/
+gpu-run/

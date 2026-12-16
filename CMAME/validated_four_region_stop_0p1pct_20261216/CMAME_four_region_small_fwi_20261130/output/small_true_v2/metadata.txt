@@ -1,0 +1,15 @@
+format_version 2
+model_fingerprint fnv1a64:d213b580953d97c1
+build_id 879c9b81fc4fdf51ae5e9bce81ecf5fbfefdb088ca22e36ce9de8f4ce0885aae
+nx 1081
+nz 661
+dx_m 0.33333333333333331
+dz_m 0.33333333333333331
+dt_s 0.0001
+nt 2601
+end_time_s 0.26000000000000001
+top_boundary free_surface
+coordinate_convention x_right_z_down
+pressure_convention -(sxx+szz)/2
+record_layout per_shot_time_channel
+see_manifest manifest.json

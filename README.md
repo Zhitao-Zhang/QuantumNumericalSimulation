@@ -2,6 +2,10 @@
 
 本分支复现 umi 上的 50 Hz、单炮、三检双分量合成反演。GPU CIM/AHC 解四个区域速度增量的 12 自旋子问题，CPU FEM 做正演、伴随和非线性候选检验。初始四区均为 3000 m/s，最多更新 20 步。程序在新的输出目录重新计算全部波形，完成后逐步统计首次达到四区最大误差 7.5 m/s 的时间。
 
+## 0.1% 停止条件版本
+
+三种四区域反演统一采用相邻已接受步的目标函数相对降幅小于 0.1% 时停止。独立可运行副本、固定观测、源码和回放审计见 [CMAME/validated_four_region_stop_0p1pct_20261216](CMAME/validated_four_region_stop_0p1pct_20261216/README.md)。该目录下的 run_fwi.py 会在首次启动时编译 FEM。
+
 ## 运行
 
 使用有 NVIDIA GPU 的 Linux 主机，准备 GNU Make、g++、sha256sum、Python 3.11、NumPy 和启用 CUDA 的 PyTorch。原实验环境为 GCC 12.2、NumPy 2.4.6、PyTorch 2.13.0+cu126、Triton 3.7.1 和 NVIDIA A100 40 GB。先在已分配的 GPU 环境中运行：

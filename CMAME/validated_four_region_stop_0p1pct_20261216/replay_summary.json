@@ -1,0 +1,20 @@
+{
+  "gpu": {
+    "steps": 20,
+    "termination": "update_budget_exhausted",
+    "min_ratio": 0.6060465237397343,
+    "final_ratio": 0.7664933303446863
+  },
+  "cpu": {
+    "steps": 20,
+    "termination": "update_budget_exhausted",
+    "min_ratio": 0.4269684356491362,
+    "final_ratio": 0.7554017125321559
+  },
+  "bfgs": {
+    "steps": 20,
+    "termination": "update_budget",
+    "min_ratio": 0.15574932735277564,
+    "final_ratio": 0.9982155705878165
+  }
+}
