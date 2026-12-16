@@ -26,9 +26,23 @@ python3 CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/test_fe
 
 CUDA 以 FP64 执行 Newmark 时间推进、ADE-PML、Jacobi 预条件 BiCGSTAB、接收器采样及伴随梯度的时间累加。每次求解都用实际矩阵重新计算残差。CPU 负责网格和矩阵装配、转置构造、震源序列、初始状态检查、单元与区域汇总、外层控制及文件审计。跨时间步的波场、稀疏矩阵和伴随所需的散度历史保存在显存中。
 
-构建时只对生成的驱动副本应用 `fem_cuda/driver.patch`。原始 CPU 源码和冻结输入保持不变。运行目录内的 `c2_small_driver.cpu` 可用于对照，单独运行 `reproduce.py` 仍默认构建 CPU FEM。
+构建时在生成的副本上应用 `fem_cuda/driver.patch` 和 `fem_cuda/assembly.patch`。原始 CPU 源码和冻结输入保持不变。运行目录内的 `c2_small_driver.cpu` 可用于对照，单独运行 `reproduce.py` 仍默认构建 CPU FEM。
 
-## 本次验收记录
+## PRO 5000 端到端复测
+
+[20 步计时与精度记录](CMAME/validated_four_region_20261204/CUDA_FEM_PERFORMANCE.json) 对比 `5cb375c` 和 `b4fdaa2`。CPU 按 P1 节点邻域直接装配，保留显式零和原始单元累加顺序。GPU 共享系数字节相同的矩阵行，并按原列顺序计算双精度乘积。在共享节点的同一张 RTX PRO 5000 上，两版顺序执行，端到端时间从 109 分 40 秒降到 35 分 08 秒，提速 3.12 倍。120 份波形、20 份逐单元梯度和 20 份审计文件在两版之间逐字节一致。两版均在第 5 步首次达标，均在第 20 步用完更新预算。
+
+同卡计时从 `run_cim_recovery.py` 无缓存启动至退出，含初始化、装配、CIM 选步、波场计算、结果写盘和逐步审计，不含编译与运行前检查。两版均从节点本地加载程序，写入同一共享文件系统下的新目录。复测时在每个对应版本的算例目录运行以下命令，分别设置新的绝对路径 `BUILD`、`OUT` 并选定相同的 GPU。
+
+```bash
+export CIM_DEVICE=cuda OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+python3 reproduce.py "$BUILD" --build-only --cuda-fem
+time python3 "$BUILD/CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/run_cim_recovery.py" "$OUT" --max-updates 20
+```
+
+各步累计时间取审计文件写入时间与启动时间之差。`ordered_sha256_digest` 按步号递增，逐步拼接按子目录名排序的六个 `prediction/seismograms.csv` 和 `baseline/cell_gradients.csv` 的小写十六进制 SHA256，再对无分隔符的拼接文本计算 SHA256。另一张同型号卡独立执行优化版用时 41 分 28 秒。共享负载和存储延迟会影响计时，每组只测了一次。
+
+## 初版验收记录
 
 [CUDA_FEM_CHECKS.json](CMAME/validated_four_region_20261204/CUDA_FEM_CHECKS.json) 记录共享 RTX PRO 5000 上的正式网格对照和一次无缓存更新。两次构建分别记录二进制哈希。此次验收覆盖初始模型与首轮更新，尚未复验 A100 的多轮轨迹。
 
