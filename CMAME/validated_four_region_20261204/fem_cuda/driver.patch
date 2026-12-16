@@ -1,0 +1,41 @@
+--- adjoint_driver.cpp
++++ cuda_driver.cu
+@@ -4,6 +4,7 @@
+ #include "adjoint_vp.h"
+ #include "tangent_vp.h"
+ #include "seismogram_io.h"
++#include "propagate.cuh"
+
+ namespace {
+ int region(int cell)
+@@ -77,10 +78,9 @@
+         cmame::ShotResult prediction,tangent;
+         cmame::AdjointResult adj;
+         if (mode=="forward") {
+-            prediction=cmame::evaluate(model,config,options).shots.front();
++            prediction=gpu::simulate(model,active,config,options,{},{},direction,nullptr).prediction;
+         } else if (mode=="tangent") {
+-            const auto result=cmame::evaluate_vp_tangent(model,direction,config,options);
+-            prediction=result.prediction; tangent=result.derivative;
++            prediction=gpu::simulate(model,active,config,options,{},{},direction,&tangent).prediction;
+             write_waveform(tangent,base+"/tangent");
+         } else if (mode=="adjoint" || mode=="objective") {
+             std::vector<std::vector<double>> duals(mode=="adjoint"?2:0,std::vector<double>(observation.size()));
+@@ -93,7 +93,7 @@
+                     duals[1][i]=it>=900?std::sin(0.037*it+0.61*c):0;
+                 }
+             }
+-            adj=cmame::evaluate_vp_adjoint(model,active,config,duals,observation,options);
++            adj=gpu::simulate(model,active,config,options,duals,observation,direction,nullptr);
+             prediction=adj.prediction;
+             for (std::size_t q=0;q<duals.size();++q) {
+                 auto shot=prediction; shot.source_values.assign(femcfg::Ntime,0); shot.samples=duals[q];
+@@ -115,7 +115,7 @@
+         if (mode=="tangent") for (std::size_t i=0;i<observation.size();++i)
+             directional+=(prediction.samples[i]-observation[i])*tangent.samples[i]/den;
+         std::ofstream out(base+"/metrics.json");
+-        out<<std::setprecision(17)<<"{\"status\":\"complete\",\"mode\":\""<<mode<<"\",\"theta\":[";
++        out<<std::setprecision(17)<<"{\"fem_backend\":\"cuda\",\"status\":\"complete\",\"mode\":\""<<mode<<"\",\"theta\":[";
+         for (int r=0;r<4;++r) out<<(r?",":"")<<theta[r];
+         out<<"],\"direction\":[";
+         for (int r=0;r<4;++r) out<<(r?",":"")<<p[r];
