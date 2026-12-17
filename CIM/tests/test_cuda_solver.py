@@ -1788,3 +1788,239 @@ class CudaSolverTest(unittest.TestCase):
         np.testing.assert_array_equal(spins, independent.all_best_spins)
         np.testing.assert_array_equal(result.all_best_energies, independent.all_best_energies)
         torch.testing.assert_close(torch.rand(8, device="cuda"), next_draw, rtol=0, atol=0)
+
+    def test_long_ahc_overlaps_dependent_kernels_and_preserves_worker_state(self):
+        from contextlib import ExitStack
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        try:
+            from cuda.bindings import runtime
+            from triton.backends.nvidia.compiler import CUDAOptions
+        except ImportError:
+            self.skipTest("CUDA graph inspection bindings are required")
+        device = torch.device("cuda", torch.cuda.current_device())
+        if (torch.cuda.get_device_capability(device) != (12, 0)
+                or torch.cuda.get_device_properties(device).multi_processor_count != 110
+                or not hasattr(CUDAOptions, "launch_pdl")):
+            self.skipTest("RTX PRO 5000 and Triton PDL support are required")
+        stream = torch.cuda.current_stream()
+        matrix = load_instance("random_N1000_d010")[0]
+        params = (.05, .2, 1., .05, (.04, .07, .12, .20), .2, 0., 0.)
+        plan = _cuda._ConcurrentAHC(1000, 256, device, stream.cuda_stream, True, params, 257)
+        plan.host_j.copy_(torch.from_numpy(matrix))
+        plan.host_h.copy_(torch.linspace(-.1, .1, 1000))
+        workers = [worker for worker, _ in plan.workers]
+
+        def capture():
+            graph = torch.cuda.CUDAGraph(keep_graph=True)
+            with torch.cuda.graph(graph):
+                plan._steps(7, torch.cuda.current_stream())
+            return graph
+
+        dependent = capture()
+        status, _, _, _, count = runtime.cudaGraphGetEdges_v2(dependent.raw_cuda_graph(), 0)
+        self.assertEqual(int(status), 0)
+        status, _, _, edges, _ = runtime.cudaGraphGetEdges_v2(dependent.raw_cuda_graph(), count)
+        self.assertEqual(int(status), 0)
+        kind = runtime.cudaGraphDependencyType.cudaGraphDependencyTypeProgrammatic
+        self.assertGreaterEqual(sum(edge.type == kind for edge in edges), 4 * 2 * 5)
+        dependent.instantiate()
+        with ExitStack() as stack:
+            for worker in workers:
+                stack.enter_context(patch.object(worker, "worker_launch", {}))
+                worker.step(0)
+                worker.step(1)
+            serial = capture()
+            serial.instantiate()
+
+        torch.manual_seed(384)
+        for idx, worker in enumerate(workers):
+            worker.initialize(prepare_inputs=idx == 0)
+        buffers = [tensor for worker in workers for tensor in (
+            worker.state, worker.errors, worker.best_s, worker.best_e, worker.quadratic,
+            worker.stable, worker.flips, worker.counts, worker.change, worker.field)]
+        for _ in range(3):
+            before = [tensor.clone() for tensor in buffers]
+            serial.replay()
+            expected = [tensor.view(torch.int32).clone() for tensor in buffers]
+            for tensor, saved in zip(buffers, before):
+                tensor.copy_(saved)
+            dependent.replay()
+            for tensor, saved in zip(buffers, expected):
+                torch.testing.assert_close(tensor.view(torch.int32), saved, rtol=0, atol=0)
+
+    def test_long_ensemble_replays_four_streams_and_joins_partial_chunks(self):
+        import threading
+        from benchmark.instances import load_instance
+        from cimsim import _cuda, solve
+
+        if torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell is required")
+        matrix, _ = load_instance("random_N1000_d010")
+        field = np.linspace(-0.3, 0.4, len(matrix), dtype=np.float32)
+        streams = set()
+        original = _cuda._Loop.step
+
+        def observe(plan, tick=0, score_only=False):
+            if len(plan.x) == 64 and tick == 1 and torch.cuda.is_current_stream_capturing():
+                streams.add(torch.cuda.current_stream().cuda_stream)
+            return original(plan, tick, score_only)
+
+        work = torch.cuda.Stream()
+        options = dict(device="cuda", batch_size=64, algorithm="ahc")
+        with torch.cuda.stream(work), patch.object(_cuda, "_local", threading.local()):
+            for steps, seed in ((15, 119), (16, 528)):
+                matrix[-1, 1] += 0.25
+                field[0] += 0.1
+                torch.manual_seed(seed)
+                with patch.object(_cuda._Loop, "step", observe):
+                    result = solve(matrix, h=field, num_timesteps=steps, **options)
+                draw = torch.rand(8, device="cuda")
+                torch.manual_seed(seed)
+                with patch("cimsim.solver._uses_split_projection", return_value=False):
+                    reference = solve(matrix, h=field, num_timesteps=steps, **options)
+                np.testing.assert_array_equal(result.all_best_spins, reference.all_best_spins)
+                np.testing.assert_array_equal(result.all_best_energies, reference.all_best_energies)
+                torch.testing.assert_close(torch.rand_like(draw), draw, rtol=0, atol=0)
+        self.assertEqual(len(streams), 4)
+
+    def test_smart_overlaps_grouped_ahc_with_cac_on_the_callers_stream(self):
+        from benchmark.instances import load_instance
+        from cimsim import _cuda, solve
+
+        if torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell is required")
+        matrix, _ = load_instance("random_N1000_d010")
+        field = np.linspace(-0.3, 0.4, len(matrix), dtype=np.float32)
+        options = dict(device="cuda", batch_size=64, num_timesteps=301, h=field)
+        caller = torch.cuda.Stream()
+        ahc_streams, cac_streams = [], []
+        run_ahc, run_loop = _cuda._ConcurrentAHC.run, _cuda._Loop.run
+
+        def record_ahc(plan, ticks, stream):
+            ahc_streams.append(stream.cuda_stream)
+            return run_ahc(plan, ticks, stream)
+
+        def record_cac(plan, ticks, stream):
+            if plan.cac:
+                cac_streams.append(stream.cuda_stream)
+            return run_loop(plan, ticks, stream)
+
+        with torch.cuda.stream(caller):
+            for seed in (814, 815):
+                matrix[0, -1] += 0.25
+                torch.manual_seed(seed)
+                expected = [solve(matrix, algorithm=kind, **options) for kind in ("ahc", "cac")]
+                next_draw = torch.rand(8, device="cuda")
+                torch.manual_seed(seed)
+                with patch.object(_cuda._ConcurrentAHC, "run", record_ahc), patch.object(
+                        _cuda._Loop, "run", record_cac):
+                    result = solve(matrix, **options)
+                np.testing.assert_array_equal(result.all_best_spins,
+                                              np.concatenate([r.all_best_spins for r in expected]))
+                np.testing.assert_array_equal(result.all_best_energies,
+                                              np.concatenate([r.all_best_energies for r in expected]))
+                torch.testing.assert_close(torch.rand_like(next_draw), next_draw, rtol=0, atol=0)
+        self.assertEqual(len(ahc_streams), 2)
+        self.assertEqual(len(set(ahc_streams)), 1)
+        self.assertNotEqual(ahc_streams[0], caller.cuda_stream)
+        self.assertEqual(cac_streams, [caller.cuda_stream] * 6)
+
+    def test_long_cac_checks_for_exact_zero_at_the_chunk_boundary(self):
+        import threading
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        matrix, _ = load_instance("random_N1000_d010")
+        for weight, gamma, expect_zero in ((1., .005, True), (3., .05, False)):
+            with self.subTest(scale=weight, gamma=gamma):
+                opts = dict(batch_size=64, num_timesteps=311, gamma=gamma,
+                            device="cuda", save_trajectories=False)
+                couplings = matrix * weight
+                torch.manual_seed(2026)
+                with patch.object(_cuda._Loop, "zero_terminal", return_value=False):
+                    reference = solve_cac(couplings, **opts)
+                next_draw = torch.rand(8, device="cuda")
+                checks = []
+                probe = _cuda._Loop.zero_terminal
+
+                def observe(plan):
+                    checks.append(probe(plan))
+                    return checks[-1]
+
+                torch.manual_seed(2026)
+                with patch.object(_cuda, "_local", threading.local()), \
+                        patch.object(_cuda._Loop, "zero_terminal", observe):
+                    actual = solve_cac(couplings, **opts)
+                self.assertEqual(checks, [expect_zero])
+                np.testing.assert_array_equal(reference.all_best_spins, actual.all_best_spins)
+                np.testing.assert_array_equal(reference.all_best_energies, actual.all_best_energies)
+                torch.testing.assert_close(torch.rand(8, device="cuda"), next_draw, rtol=0, atol=0)
+
+    def test_long_cac_stops_only_when_every_amplitude_is_nan(self):
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        matrix, _ = load_instance("random_N1000_d010")
+        run = _cuda._Loop.run
+        for couplings, options, expected_chunks in (
+                (matrix, dict(gamma=.05), 1),
+                (20 * np.eye(513, dtype=np.float32),
+                 dict(r=-19., mu=0., beta=1., gamma=0.), 4)):
+            chunks = []
+
+            def full(plan, ticks, stream):
+                plan.initialize()
+                full_chunks, tail = divmod(ticks, _cuda._CHUNK)
+                for _ in range(full_chunks):
+                    plan.graph.replay()
+                for tick in range(tail):
+                    plan.step(tick)
+                plan.harvest()
+
+            def observe(plan, ticks, stream):
+                replay = plan.graph.replay
+
+                def chunk():
+                    chunks.append(None)
+                    replay()
+
+                with patch.object(plan.graph, "replay", chunk):
+                    return run(plan, ticks, stream)
+
+            opts = dict(device="cuda", batch_size=64, num_timesteps=502,
+                        save_trajectories=False, **options)
+            torch.manual_seed(2026)
+            with patch.object(_cuda._Loop, "run", full):
+                expected = solve_cac(couplings, **opts)
+            next_draw = torch.rand(8, device="cuda")
+            torch.manual_seed(2026)
+            with patch.object(_cuda._Loop, "run", observe):
+                actual = solve_cac(couplings, **opts)
+            np.testing.assert_array_equal(actual.all_best_energies, expected.all_best_energies)
+            np.testing.assert_array_equal(actual.all_best_spins, expected.all_best_spins)
+            torch.testing.assert_close(torch.rand_like(next_draw), next_draw, rtol=0, atol=0)
+            self.assertEqual(len(chunks), expected_chunks)
+
+    def test_cac_copies_terminal_status_after_the_scored_prefix_result(self):
+        import threading
+        from cimsim import _cuda
+
+        events = []
+        copy = torch.Tensor.copy_
+
+        def observe(dst, src, *args, **kwargs):
+            if dst.device.type == "cpu" and src.is_cuda:
+                if dst.shape == (2, 67):
+                    events.append("spins")
+                if dst.shape == () and dst.dtype == torch.bool:
+                    events.append("status")
+            return copy(dst, src, *args, **kwargs)
+
+        matrix = np.zeros((67, 67), dtype=np.float32)
+        with patch.object(_cuda, "_local", threading.local()), patch.object(torch.Tensor, "copy_", observe):
+            result = solve_cac(matrix, batch_size=2, num_timesteps=200, r=-19.,
+                               beta=0., mu=0., device="cuda", save_trajectories=False)
+        self.assertEqual(events[:2], ["spins", "status"])
+        np.testing.assert_array_equal(result.all_best_energies, np.zeros(2))
