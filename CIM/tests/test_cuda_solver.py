@@ -703,3 +703,274 @@ class CudaSolverTest(unittest.TestCase):
             np.testing.assert_array_equal(result.all_best_spins, reference.all_best_spins)
             np.testing.assert_array_equal(result.all_best_energies, reference.all_best_energies)
             torch.testing.assert_close(draw, reference_draw, rtol=0, atol=0)
+
+    def test_short_cac_defers_full_snapshot_until_reuse_is_possible(self):
+        import threading
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        if torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("The checked matrix path targets compute capability 12.0")
+        matrix, _ = load_instance("random_N1000_d010")
+        plans = []
+        run = _cuda._Loop.run_checked_cac
+
+        def observe(plan, *args):
+            plans.append(plan)
+            return run(plan, *args)
+
+        with patch.object(_cuda, "_local", threading.local()), patch.object(
+                _cuda._Loop, "run_checked_cac", observe), patch.object(
+                _cuda, "_first_changed_block", wraps=_cuda._first_changed_block) as compare:
+            for k in range(4):
+                matrix[0, 1] = k + 1.
+                for _ in range(2):
+                    solve_cac(matrix, device="cuda", batch_size=64, num_timesteps=200,
+                              save_trajectories=False)
+                self.assertIsNone(plans[-1].snapshot)
+            self.assertEqual(compare.call_count, 0)
+            for _ in range(6):
+                solve_cac(matrix, device="cuda", batch_size=64, num_timesteps=200,
+                          save_trajectories=False)
+            self.assertGreater(compare.call_count, 0)
+
+    def test_short_cac_waits_for_exact_match_on_moving_interior_edits(self):
+        import threading
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        if torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("The checked matrix path targets compute capability 12.0")
+        matrix, _ = load_instance("random_N1000_d010")
+        kwargs = dict(device="cuda", batch_size=64, num_timesteps=200, save_trajectories=False)
+        with patch.object(_cuda, "_local", threading.local()):
+            solve_cac(matrix, **kwargs)
+            with patch.object(_cuda._Loop, "step", autospec=True, side_effect=_cuda._Loop.step) as step:
+                for row in range(100, 120):
+                    matrix[row, 500] += 1.
+                    solve_cac(matrix, **kwargs)
+            step.assert_not_called()
+
+    def test_terminal_cac_waits_again_only_when_it_queues_the_suffix(self):
+        from cimsim import _cuda
+
+        stream = torch.cuda.Stream()
+        synchronize = torch.cuda.Stream.synchronize
+        probe = _cuda._Loop.zero_terminal
+        for n, batch in ((67, 3), (1000, 64)):
+            for terminal, rate, beta in ((True, -19., 0.), (False, -15., 1.)):
+                with self.subTest(n=n, terminal=terminal), torch.cuda.stream(stream):
+                    matrix = 23. * np.eye(n, dtype=np.float32)
+                    opts = dict(device="cuda", batch_size=batch, num_timesteps=200,
+                                r=rate, beta=beta, mu=0., save_trajectories=False)
+                    torch.manual_seed(761)
+                    expected = solve_cac(matrix, **opts)
+                    expected_draw = torch.rand(8, device=stream.device)
+                    waits, probes = [], []
+
+                    def wait(caller):
+                        if caller.cuda_stream == stream.cuda_stream:
+                            waits.append(True)
+                        return synchronize(caller)
+
+                    def observe(plan):
+                        result = probe(plan)
+                        probes.append(result)
+                        return result
+
+                    torch.manual_seed(761)
+                    with patch.object(torch.cuda.Stream, "synchronize", wait), patch.object(
+                            _cuda._Loop, "zero_terminal", observe):
+                        actual = solve_cac(matrix, **opts)
+                    self.assertEqual(probes, [terminal])
+                    self.assertEqual(len(waits), 1 if terminal else 2)
+                    np.testing.assert_array_equal(actual.all_best_spins, expected.all_best_spins)
+                    np.testing.assert_array_equal(actual.all_best_energies, expected.all_best_energies)
+                    torch.testing.assert_close(torch.rand(8, device=stream.device), expected_draw,
+                                               rtol=0, atol=0)
+
+    def test_terminal_probe_uses_captured_prefix_and_continues_active_rows(self):
+        from cimsim import _cuda
+
+        n, batch = 67, 3
+        matrix = np.eye(n, dtype=np.float32) * 23.
+        opts = dict(batch_size=batch, device="cuda", num_timesteps=200, r=-15., beta=1.)
+        torch.manual_seed(41)
+        expected = solve_cac(matrix, **opts)
+        torch.manual_seed(41)
+        observed = []
+        probe = _cuda._Loop.zero_terminal
+
+        def record(plan):
+            self.assertTrue(hasattr(plan, "prefix_graph"))
+            observed.append(probe(plan))
+            return observed[-1]
+
+        with patch.object(_cuda._Loop, "zero_terminal", record):
+            actual = solve_cac(matrix, save_trajectories=False, **opts)
+        self.assertEqual(observed, [False])
+        np.testing.assert_array_equal(actual.all_best_spins, expected.all_best_spins)
+        np.testing.assert_array_equal(actual.all_best_energies, expected.all_best_energies)
+
+
+    def test_contracting_thousand_spin_case_scores_by_step_57(self):
+        import threading
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        matrix, _ = load_instance("random_N1000_d010")
+        ticks = torch.zeros((), dtype=torch.int32, device="cuda")
+        initialize = _cuda._Loop.initialize
+        step = _cuda._Loop.step
+
+        def reset(plan):
+            initialize(plan)
+            ticks.zero_()
+
+        def count(plan, tick=0):
+            step(plan, tick)
+            ticks.add_(1)
+
+        torch.manual_seed(2026)
+        with patch.object(_cuda, "_local", threading.local()), \
+             patch.object(_cuda._Loop, "initialize", reset), patch.object(_cuda._Loop, "step", count):
+            result = solve_cac(matrix, batch_size=64, num_timesteps=200, device="cuda",
+                               save_trajectories=False)
+        self.assertLessEqual(int(ticks), 57)
+        spins = result.all_best_spins.astype(np.float64)
+        np.testing.assert_allclose(result.all_best_energies, -.5 * ((spins @ matrix) * spins).sum(1),
+                                   rtol=2e-5, atol=.005)
+
+    def test_small_native_fp32_energy_increments_survive_a_large_quadratic_form(self):
+        from cimsim._cuda import _advance
+
+        n, batch, parts = 512, 1, 8
+        state = torch.ones(2, n, device="cuda")
+        fields = torch.zeros(parts, 2, n, device="cuda")
+        errors = torch.zeros(1, n, device="cuda")
+        best = state[:1].clone()
+        energy = torch.full((1,), float("inf"), device="cuda")
+        change = torch.tensor([[0.25, 0.]], device="cuda")
+        quadratic = torch.tensor([[float(2**24)], [0.]], device="cuda")
+        counts = torch.zeros(1, dtype=torch.int32, device="cuda")
+        flips = torch.zeros(1, n, dtype=torch.int32, device="cuda")
+        stable = torch.empty_like(errors)
+        for _ in range(4):
+            _advance[(1,)](state, fields, errors, best, energy, None, None, change,
+                           stable, counts, quadratic, flips, n, batch, False, False, parts,
+                           True, True, 0.05, 1., 0., 0., 0., 0., 0., 0., n,
+                           num_warps=8, enable_fp_fusion=False)
+        self.assertEqual(float(quadratic[0, 0]), 2**24 + 4)
+
+    def test_same_seed_repeats_identical_large_batch_trajectories(self):
+        from benchmark.instances import load_instance
+
+        matrix, _ = load_instance("random_N1000_d010")
+        for solve, steps in ((solve_ahc, 100), (solve_cac, 200)):
+            with self.subTest(solver=solve.__name__):
+                options = dict(device="cuda", batch_size=64, num_timesteps=steps,
+                               save_trajectories=False)
+                torch.manual_seed(2026)
+                previous = solve(matrix, **options)
+                for _ in range(8):
+                    torch.manual_seed(2026)
+                    actual = solve(matrix, **options)
+                    np.testing.assert_array_equal(actual.all_best_spins, previous.all_best_spins)
+                    np.testing.assert_array_equal(actual.all_best_energies, previous.all_best_energies)
+
+    def test_smart_batches_ahc_settings_and_preserves_seeded_results(self):
+        from cimsim import _cuda, solve
+        from cimsim.solver import _AHC_EPS_GRID
+
+        rng = np.random.default_rng(2026)
+        n, batch = 515, 37
+        matrix = rng.normal(size=(n, n))
+        h = rng.uniform(-1., 1., n)
+        opts = dict(device="cuda", batch_size=batch, num_timesteps=15)
+        torch.manual_seed(391)
+        expected = [solve_ahc(matrix, h, eps=eps, save_trajectories=False, **opts)
+                    for eps in _AHC_EPS_GRID]
+        next_draw = torch.rand(8, device="cuda")
+        torch.manual_seed(391)
+        with patch.object(_cuda, "constant_solve", wraps=_cuda.constant_solve) as launches:
+            actual = solve(matrix, h, algorithm="ahc", **opts)
+        self.assertEqual(launches.call_count, 1)
+        torch.testing.assert_close(torch.rand(8, device="cuda"), next_draw, atol=0, rtol=0)
+        np.testing.assert_array_equal(actual.all_best_spins,
+                                      np.concatenate([r.all_best_spins for r in expected]))
+        np.testing.assert_array_equal(actual.all_best_energies,
+                                      np.concatenate([r.all_best_energies for r in expected]))
+
+    def test_cac_projects_only_tiles_containing_many_flips(self):
+        import triton
+        from cimsim._cuda import _project_delta
+
+        batch, n, parts, limit = 37, 515, 8, 32
+        torch.manual_seed(92)
+        state = torch.randn(2 * batch, n, device="cuda")
+        after = state[batch:].sign()
+        state[batch:] = after
+        before = after.clone()
+        before[0, :limit] *= -1
+        before[-1, :limit + 1] *= -1
+        matrix = torch.randn(n, n, device="cuda")
+        flips = torch.zeros(batch, n, device="cuda", dtype=torch.int32)
+        stable = torch.where(before == after, after, 0.)
+        counts = (before != after).sum(1).int()
+        for row in (0, batch - 1):
+            loc = torch.where(before[row] != after[row])[0]
+            flips[row, :len(loc)] = ((loc + 1) * after[row, loc]).int()
+        field = torch.full((parts, 2 * batch, n), float("nan"), device="cuda")
+        tiles = triton.cdiv(n, 256)
+        change = torch.empty(batch, tiles, device="cuda")
+        programs = 2 * triton.cdiv(batch, 32) * triton.cdiv(n, 64) * parts + batch * tiles
+        _project_delta[(programs,)](state, matrix, (matrix + matrix.T) * .5,
+                                    stable, flips, counts, field, change, n, batch, parts,
+                                    64, 32, 16, 256, DELTA_LIMIT=limit)
+        expected = state.double() @ matrix.double()
+        sums = field.double().sum(0)
+        torch.testing.assert_close(sums[:batch], expected[:batch], rtol=1e-5, atol=5e-5)
+        self.assertTrue(torch.isnan(sums[batch:batch + 32]).all())
+        torch.testing.assert_close(sums[batch + 32:], expected[batch + 32:], rtol=1e-5, atol=5e-5)
+        q = lambda spins: ((spins.double() @ matrix.double()) * spins).sum(1)
+        torch.testing.assert_close(4 * change[:-1].double().sum(1), (q(after) - q(before))[:-1],
+                                   rtol=2e-5, atol=.001)
+        self.assertEqual(float(change[-1].abs().sum()), 0.)
+
+    def test_short_ahc_scores_the_last_state_without_projecting_its_amplitude(self):
+        import threading
+        import triton
+        from cimsim import _cuda
+
+        batch, n = 37, 515
+        rng = np.random.default_rng(91)
+        j = rng.normal(0, .4, size=(n, n))
+        h = rng.normal(size=n)
+        options = dict(device="cuda", batch_size=batch, dt=.25, num_timesteps=1)
+        torch.manual_seed(418)
+        expected = solve_ahc(j, h, **options)
+        self.assertTrue(np.any(expected.energy_evolution[:, -1] <
+                               expected.energy_evolution[:, :-1].min(axis=1)))
+        launches = torch.zeros((), dtype=torch.int32, device="cuda")
+        original = _cuda._project_delta
+
+        class CountAmplitudeGrids:
+            def __getitem__(self, grid):
+                kernel = original[grid]
+
+                def launch(*args, **kwargs):
+                    kernel(*args, **kwargs)
+                    if grid[0] > batch * triton.cdiv(n, 256):
+                        launches.add_(1)
+
+                return launch
+
+        torch.manual_seed(418)
+        with patch.object(_cuda, "_local", threading.local()), \
+             patch.object(_cuda, "_project_delta", CountAmplitudeGrids()):
+            actual = solve_ahc(j, h, save_trajectories=False, **options)
+        # The first step has a combined dense projection. Only steps 2 and 3 need another.
+        self.assertEqual(int(launches), 2)
+        np.testing.assert_array_equal(actual.all_best_spins, expected.all_best_spins)
+        np.testing.assert_allclose(actual.all_best_energies, expected.all_best_energies,
+                                   rtol=2e-5, atol=.005)
