@@ -2024,3 +2024,234 @@ class CudaSolverTest(unittest.TestCase):
                                beta=0., mu=0., device="cuda", save_trajectories=False)
         self.assertEqual(events[:2], ["spins", "status"])
         np.testing.assert_array_equal(result.all_best_energies, np.zeros(2))
+
+    def test_saturated_cac_verifies_scores_and_recovers_the_original_draw(self):
+        from importlib.util import find_spec
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        if torch.cuda.get_device_capability() != (12, 0) or find_spec("cupy") is None:
+            self.skipTest("The saturated prefix uses native Blackwell FP32 and CuPy")
+        matrix, _ = load_instance("random_N1000_d010")
+        weak = matrix * .0001
+        edited = matrix.copy()
+        edited[257, 618] += .5
+        stream = torch.cuda.current_stream()
+        params = (.05, .8 - (1000 / 220.) ** 2, 1., .25, 1.1e-4, 3., 3., 10.)
+        plans = [_cuda._Loop(1000, 64, stream.device, stream.cuda_stream, True, False, params, 200)
+                 for _ in range(2)]
+        plans[0].required_matches = 1000
+        for i, inputs in enumerate([matrix] * 7 + [edited] + [weak] * 12 + [matrix] * 12):
+            outputs = []
+            for plan in plans:
+                torch.manual_seed(2026 + i % 9)
+                plan.run_checked_cac(inputs, 200, stream)
+                stream.synchronize()
+                outputs.append((plan.host_spins.clone(), plan.host_energies.clone(),
+                                torch.rand(8, device=stream.device)))
+            for a, b in zip(*outputs):
+                torch.testing.assert_close(a.view(torch.int32), b.view(torch.int32), rtol=0, atol=0)
+            if i in (6, 19, 31):
+                proof = plans[1].saturated_scores
+                self.assertIsNotNone(proof)
+                self.assertEqual(proof.rejected, i == 19)
+                self.assertEqual(bool(proof.host_status.item() & 2), i == 19)
+
+    def test_rare_cac_score_miss_keeps_the_verified_matrix_eligible(self):
+        from importlib.util import find_spec
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        if torch.cuda.get_device_capability() != (12, 0) or find_spec("cupy") is None:
+            self.skipTest("The saturated prefix uses native Blackwell FP32 and CuPy")
+        matrix = load_instance("random_N1000_d010")[0]
+        stream = torch.cuda.current_stream()
+        params = (.05, .8 - (1000 / 220.) ** 2, 1., .25, 1.1e-4, 3., 3., 10.)
+        reference, checked = (
+            _cuda._Loop(1000, 64, stream.device, stream.cuda_stream, True, False, params, 200)
+            for _ in range(2))
+        reference.required_matches = 1000
+        for seed in (2026, 2027, 2028, 2029, 2030, 55108, 55110, 2031):
+            outputs = []
+            for plan in (reference, checked):
+                torch.manual_seed(seed)
+                plan.run_checked_cac(matrix, 200, stream)
+                stream.synchronize()
+                outputs.append((plan.host_spins.clone(), plan.host_energies.clone(),
+                                torch.rand(8, device=stream.device)))
+            for a, b in zip(*outputs):
+                torch.testing.assert_close(a.view(torch.int32), b.view(torch.int32), rtol=0, atol=0)
+            if seed in (55108, 55110, 2031):
+                self.assertEqual(checked.saturated_scores.host_status.item() & 2, 0)
+                self.assertFalse(checked.saturated_scores.rejected)
+
+    def test_direct_cac_score_respects_threshold_and_existing_status(self):
+        from importlib.util import find_spec
+        if torch.cuda.get_device_capability() != (12, 0) or find_spec("cupy") is None:
+            self.skipTest("The saturated prefix uses native Blackwell FP32 and CuPy")
+        import cupy as cp
+        from cimsim._cac_saturation import _SaturatedScores
+
+        device = torch.device("cuda")
+        signs = torch.where(torch.arange(1000, device=device) % 3 == 1, 1., -1.)
+        matrix = -.001 * (signs[:, None] * signs[None, :])
+        energy = float(-.5 * (signs.double() @ matrix.double() @ signs.double()))
+        best = torch.empty(64, device=device)
+        scores = _SaturatedScores(matrix, best, (.05, .8, 1., .25, 1.1e-4, 3., 3., 10.))
+        bits = torch.nn.functional.pad(signs > 0, (0, 24)).reshape(32, 32)
+        scores.signs.copy_(((bits.long() << torch.arange(32, device=device)).sum(1)).int())
+        scores.planes.zero_()
+        scores.sums.zero_()
+        scores.scales.fill_(1.)
+        scores.limit.fill_(1.)
+        for gap, failure in ((258., False), (256., True)):
+            with self.subTest(gap=gap):
+                best.fill_(energy - gap)
+                scores.status.zero_()
+                scores.status[0] = 1
+                with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+                    scores._verify((1, 1), (256,), scores._args)
+                self.assertEqual(int(scores.status[0]), 1 | (2 if failure else 0))
+
+        matrix.zero_()
+        matrix.diagonal().fill_(-2.**-141)
+        best.fill_(-257.)
+        scores.status.zero_()
+        with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+            scores._verify((1, 1), (256,), scores._args)
+        self.assertEqual(int(scores.status[0]), 0)
+
+        matrix.fill_(2.**-141)
+        matrix.diagonal().fill_(-2.**-141)
+        scores.signs.zero_()
+        scores.status.zero_()
+        with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+            scores._verify((1, 1), (256,), scores._args)
+        self.assertEqual(int(scores.status[0]), 2)
+
+    def test_saturated_score_bound_survives_a_small_symmetric_edit(self):
+        from importlib.util import find_spec
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        if (torch.cuda.get_device_capability() != (12, 0) or find_spec("cupy") is None):
+            self.skipTest("The saturated prefix uses native Blackwell FP32 and CuPy")
+        from cimsim import _cac_saturation as saturation
+
+        stream = torch.cuda.current_stream()
+        matrix = load_instance("random_N1000_d010")[0]
+        device_matrix = torch.from_numpy(matrix).to(device=stream.device, dtype=torch.float32)
+        best = torch.zeros(64, device=stream.device)
+        params = (.05, .8 - (1000 / 220.) ** 2, 1., .25, 1.1e-4, 3., 3., 10.)
+        scores = saturation._SaturatedScores(device_matrix, best, params)
+        def check_limit():
+            shifts = torch.arange(32, device=stream.device)
+            bits = (scores.planes.long().unsqueeze(-1) >> shifts) & 1
+            weights = torch.tensor([1, 2, 4, 8, 16, 32, 64, -128], device=stream.device)
+            integers = (bits * weights[None, :, None, None]).sum(1).flatten(1)[:, :len(matrix)]
+            features = integers.T.double() * scores.scales.double()
+            maximum = torch.linalg.eigvalsh(device_matrix.double() + features @ features.T)[-1]
+            self.assertGreaterEqual(scores.limit.item(), maximum.item())
+
+        with patch.object(saturation, "_score_features", wraps=saturation._score_features) as build:
+            scores.encode(object(), stream)
+            self.assertFalse(scores.rejected)
+            check_limit()
+            first_limit = scores.limit.item()
+            device_matrix[257, 618] += .125
+            device_matrix[618, 257].copy_(device_matrix[257, 618])
+            scores.encode(object(), stream)
+            self.assertFalse(scores.rejected)
+            check_limit()
+            self.assertGreaterEqual(scores.limit.item(), first_limit + .124)
+            self.assertEqual(build.call_count, 1)
+            device_matrix[22, 37] += .25
+            scores.encode(object(), stream)
+            self.assertTrue(scores.rejected)
+            self.assertEqual(build.call_count, 1)
+
+    def test_saturated_feedback_reuses_one_update_kernel_across_ticks(self):
+        from importlib.util import find_spec
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+        from triton.backends.nvidia.compiler import CUDAOptions
+
+        stream = torch.cuda.current_stream()
+        if (torch.cuda.get_device_capability() != (12, 0)
+                or torch.cuda.get_device_properties(stream.device).multi_processor_count != 110
+                or find_spec("cupy") is None):
+            self.skipTest("RTX PRO 5000 with CuPy is required")
+        matrix = load_instance("random_N1000_d010")[0]
+        params = (.05, .8 - (1000 / 220.) ** 2, 1., .25, 1.1e-4, 3., 3., 10.)
+        plan = _cuda._Loop(1000, 64, stream.device, stream.cuda_stream, True, False, params, 200)
+        plan._upload_cac_matrix(matrix)
+        compiled = []
+        projection_pdl = []
+        update_pdl = []
+        projected_rows = []
+        projection = _cuda._coupling_partials
+        update = _cuda._advance_saturated
+
+        class RecordProjection:
+            def __getitem__(self, grid):
+                launch = projection[grid]
+
+                def record(*args, **kwargs):
+                    projected_rows.append(args[3])
+                    if args[3] == 64:
+                        projection_pdl.append(bool(kwargs.get("launch_pdl")))
+                    return launch(*args, **kwargs)
+
+                return record
+
+        class RecordKernels:
+            def __getitem__(self, grid):
+                launch = update[grid]
+
+                def record(*args, **kwargs):
+                    update_pdl.append(bool(kwargs.get("launch_pdl")))
+                    compiled.append(launch(*args, **kwargs))
+
+                return record
+
+        with patch.object(_cuda, "_advance_saturated", RecordKernels()), patch.object(_cuda, "_coupling_partials", RecordProjection()):
+            plan._capture_saturated_cac()
+        scores = plan.saturated_scores
+        self.assertEqual(len(compiled), scores.stop - scores.start)
+        self.assertEqual(len(set(compiled)), 1)
+        # All probe ticks update only amplitudes, including those previously scoring spins.
+        self.assertEqual(projected_rows.count(64), scores.stop - scores.start)
+        expected = [hasattr(CUDAOptions, "launch_pdl")] * (scores.stop - scores.start)
+        self.assertEqual(projection_pdl, expected)
+        self.assertEqual(update_pdl, expected)
+
+    def test_saturated_cac_uses_the_native_row_reduction_for_both_energy_evaluations(self):
+        from importlib.util import find_spec
+        from benchmark.instances import load_instance
+        from cimsim import _cuda
+
+        stream = torch.cuda.current_stream()
+        if (torch.__version__ != "2.8.0+cu128" or find_spec("cupy") is None
+                or torch.cuda.get_device_capability() != (12, 0)
+                or torch.cuda.get_device_properties(stream.device).multi_processor_count != 110):
+            self.skipTest("Requires the validated Blackwell CAC row reduction")
+        params = (.05, .8 - (1000 / 220.) ** 2, 1., .25, 1.1e-4, 3., 3., 10.)
+        plan = _cuda._Loop(1000, 64, stream.device, stream.cuda_stream, True, False, params, 200)
+        plan._upload_cac_matrix(load_instance("random_N1000_d010")[0])
+        products, separate_sums = [], []
+        mm, reduce = torch.mm, torch.sum
+
+        def record_product(left, right, *, out=None):
+            if left is plan.best_s and right is plan.j:
+                products.append(out.data_ptr() if out is not None else None)
+            return mm(left, right, out=out)
+
+        def record_sum(value, *args, **kwargs):
+            if value.shape == plan.best_s.shape:
+                separate_sums.append(value.shape)
+            return reduce(value, *args, **kwargs)
+
+        with patch.object(torch, "mm", record_product), patch.object(torch, "sum", record_sum):
+            plan._capture_saturated_cac()
+        self.assertEqual(separate_sums, [])
+        self.assertEqual(products, [plan.field.data_ptr()] * 2)
