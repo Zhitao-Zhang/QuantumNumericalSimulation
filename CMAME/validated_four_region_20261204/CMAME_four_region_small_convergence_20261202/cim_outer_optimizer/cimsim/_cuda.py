@@ -1087,28 +1087,122 @@ class _Loop:
         self.host_spins.copy_(self.best_s, non_blocking=True)
 
 
-def constant_solve(J, h, ticks, b, device, cac, params):
+class _ConcurrentAHC:
+    def __init__(self, n, b, device, stream_id, has_h, params, ticks):
+        coefficients = params[4]
+        batch = b // len(coefficients)
+        self.host_spins = torch.empty((b, n), dtype=torch.float32, pin_memory=True)
+        self.host_energies = torch.empty(b, dtype=torch.float32, pin_memory=True)
+        self.workers = []
+        owner = None
+        for index, coeff in enumerate(coefficients):
+            rows = slice(index * batch, (index + 1) * batch)
+            outputs = (self.host_spins[rows], self.host_energies[rows])
+            worker = _Loop(n, batch, device, stream_id, False, has_h,
+                           (*params[:4], coeff, *params[5:]), ticks,
+                           matrix_owner=owner, group_outputs=outputs)
+            if owner is None:
+                owner = worker
+                self.host_j, self.host_h = owner.host_j, owner.host_h
+            self.workers.append((worker, torch.cuda.Stream(device=device)))
+
+        self.graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(self.graph, stream=torch.cuda.Stream(device=device),
+                              capture_error_mode="thread_local"):
+            self._steps(_CHUNK, torch.cuda.current_stream())
+
+    def _steps(self, ticks, parent):
+        # Fork all workers before joining any of them.
+        for worker, stream in self.workers:
+            stream.wait_stream(parent)
+            with torch.cuda.stream(stream):
+                for tick in range(ticks):
+                    worker.step(tick)
+        for _, stream in self.workers:
+            parent.wait_stream(stream)
+
+    def run(self, ticks, stream):
+        # Preserve the order and shape of Philox draws on the caller's stream.
+        for index, (worker, _) in enumerate(self.workers):
+            worker.initialize(prepare_inputs=index == 0)
+        chunks, tail = divmod(ticks, _CHUNK)
+        for _ in range(chunks):
+            self.graph.replay()
+        if tail:
+            self._steps(tail, stream)
+        for worker, _ in self.workers:
+            worker.harvest()
+        return False
+
+
+def _uses_concurrent_ahc(n, b, device, coefficients, ticks):
+    return (ticks > 256 and isinstance(coefficients, tuple)
+            and len(coefficients) == 4 and b == 256 and _uses_split_projection(n, 64)
+            and torch.cuda.get_device_capability(device)[0] == 12)
+
+
+def _make_loop(n, b, device, stream_id, cac, has_h, params, ticks, sparse_group):
+    if not cac and _uses_concurrent_ahc(n, b, device, params[4], ticks):
+        return _ConcurrentAHC(n, b, device, stream_id, has_h, params, ticks)
+    return _Loop(n, b, device, stream_id, cac, has_h, params, ticks, bool(sparse_group),
+                 align_sparse_columns=sparse_group == 4)
+
+
+def _submit_constant(J, h, ticks, b, device, cac, params):
     start = time.perf_counter()
     # Graphs own mutable scratch and pinned buffers. Each thread and stream gets its own.
     if not hasattr(_local, "plans"):
-        _local.plans = lru_cache(maxsize=8)(_Loop)
+        _local.plans = lru_cache(maxsize=8)(_make_loop)
     with torch.cuda.device(device):
         stream = torch.cuda.current_stream()
-        sparse = _use_sparse_projection(J, b, stream.device, cac, ticks) and not isinstance(params[4], tuple)
+        sparse = (0 if isinstance(params[4], tuple)
+                  else _sparse_column_group(J, b, stream.device, cac, ticks))
         loop = _local.plans(len(J), b, stream.device, stream.cuda_stream, cac,
                             h is not None, params, min(ticks, 257), sparse)
         matrix = np.ascontiguousarray(J)
-        if not sparse:
+        checked_cac = cac and loop.check_cac_matrix
+        if not sparse and not checked_cac:
             loop.host_j.copy_(torch.from_numpy(matrix))
         if h is not None:
             loop.host_h.copy_(torch.from_numpy(np.ascontiguousarray(h)))
         if sparse:
             loop.run_sparse(matrix)
+            result_ready = False
+        elif checked_cac:
+            result_ready = loop.run_checked_cac(matrix, ticks, stream)
         else:
-            loop.run(ticks, stream)
-        stream.synchronize()
-        spins = loop.host_spins.numpy().copy()
-        values = loop.host_energies.numpy().astype(np.float64)
+            result_ready = loop.run(ticks, stream)
+    # A successful terminal probe has already waited for the result copies.
+    return loop, None if result_ready else stream, start
+
+
+def _read_constant_result(loop, start):
+    spins = loop.host_spins.numpy().astype(np.float32)
+    values = loop.host_energies.numpy().astype(np.float64)
     idx = int(np.argmin(values))
     return IsingResult(spins[idx], float(values[idx]), None, None, spins, values,
                        time.perf_counter() - start)
+
+
+def constant_solve(J, h, ticks, b, device, cac, params):
+    loop, pending_stream, start = _submit_constant(J, h, ticks, b, device, cac, params)
+    if pending_stream is not None:
+        pending_stream.synchronize()
+    return _read_constant_result(loop, start)
+
+
+@contextmanager
+def _queued_ensemble_ahc(J, h, ticks, b, device, params):
+    caller = torch.cuda.current_stream(device)
+    if not hasattr(_local, "ensemble_streams"):
+        _local.ensemble_streams = lru_cache(maxsize=8)(
+            lambda device, caller_id: torch.cuda.Stream(device=device))
+    worker = _local.ensemble_streams(caller.device, caller.cuda_stream)
+    worker.wait_stream(caller)
+    try:
+        with torch.no_grad(), torch.cuda.stream(worker):
+            plan, _, start = _submit_constant(J, h, ticks, b, device, False, params)
+        yield plan, start
+    finally:
+        # Synchronize even if a CAC call raises before the pinned inputs can be reused.
+        worker.synchronize()

@@ -17,19 +17,27 @@ if torch.get_num_threads() > 8:
     torch.set_num_threads(4)
 
 
+_DEFAULT_DT, _DEFAULT_R, _DEFAULT_MU, _DEFAULT_BETA, _DEFAULT_A0 = 0.05, 0.2, 1.0, 0.05, 0.2
+
+
+def _default_cuda_ensemble(num_timesteps, eps):
+    return int(num_timesteps / _DEFAULT_DT), (
+        _DEFAULT_DT, _DEFAULT_R, _DEFAULT_MU, _DEFAULT_BETA, eps, _DEFAULT_A0, 0.0, 0.0)
+
+
 @torch.no_grad()
 def solve_ahc(
     J: np.ndarray,
     h: Optional[np.ndarray] = None,
     num_timesteps: int = 1000,
-    dt: float = 0.05,
+    dt: float = _DEFAULT_DT,
     batch_size: int = 1,
-    r: float = 0.2,
-    beta: float = 0.05,
+    r: float = _DEFAULT_R,
+    beta: float = _DEFAULT_BETA,
     eps: float = 0.07,
-    mu: float = 1.0,
+    mu: float = _DEFAULT_MU,
     noise: float = 0.0,
-    a0: float = 0.2,
+    a0: float = _DEFAULT_A0,
     pump_schedule: Optional[Callable] = None,
     feedback_schedule: Optional[Callable] = None,
     device: Optional[torch.device] = None,
