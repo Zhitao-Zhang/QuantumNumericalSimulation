@@ -734,23 +734,46 @@ class _Loop:
 
     def _capture_sparse(self, first, stop, ticks, stream, draw):
         graph = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(graph, stream=stream, capture_error_mode="thread_local"):
+        with _capture_next(graph, stream):
             if first == 0:
                 if draw:
                     self.initial_x.uniform_(-5e-4, 5e-4)
-                self.initialize()
+                if self.tiled and not self.cac and self.sparse.packed_initial:
+                    self.sparse.project_first(self.initial_x, self.state, self.errors, self.best_s, self.best_e)
+                    self._advance_from_field(False, ticks == 1)
+                    first = 1
+                else:
+                    self.initialize()
+            last_update = min(stop, ticks - 1) - 1
             for tick in range(first, stop):
-                self.step(tick, score_only=tick == ticks - 1)
+                # Tick one initializes the spin words. Refresh dense views before leaving the graph.
+                packed = 2 <= tick <= last_update
+                if packed and self.sparse.scored_steps is not None:
+                    self.sparse.step_scored((tick - 1) % 2, tick == last_update)
+                    continue
+                self.step(tick, score_only=tick == ticks - 1, use_spin_words=packed,
+                          publish_spins=not packed or tick == last_update)
             if stop == ticks:
-                self.harvest()
+                if self.tiled and ticks > 2:
+                    self.energies(self.best_s, out=self.result_energy)
+                    self.host_result.copy_(self.device_result, non_blocking=True)
+                else:
+                    self.harvest()
         return graph
 
-    def step(self, tick=0, score_only=False):
+    def step(self, tick=0, score_only=False, *, use_spin_words=False, publish_spins=True):
         b, n = self.x.shape
         delta = self.incremental and tick != 0
         if self.tiled and delta:
-            self.sparse.project(use_masks=tick > 1, score_only=score_only)
             old = (tick - 1) % 2
+            if score_only and tick > 1:
+                self.sparse.finish(self.sig, self.best_s, self.tile_best, self.tile_quadratic,
+                                   old, self.result_spins)
+                return
+            self.sparse.project(use_masks=tick > 1, score_only=score_only)
+            if not score_only and self.warp_update_args is not None:
+                self.sparse.advance(self.warp_update_args[old], use_spin_words, publish_spins)
+                return
             _advance_tile[(self.sparse.tiles, b // 8)](
                 self.state, self.field, self.errors, self.best_s, self.tile_best[old],
                 self.tile_best[1-old], self.tile_quadratic[old], self.tile_quadratic[1-old],
@@ -761,37 +784,68 @@ class _Loop:
         if self.sparse is not None and delta and not score_only:
             self.sparse.project()
         elif delta:
-            products = triton.cdiv(b, 32) * triton.cdiv(n, 64) * self.parts
-            groups = b * triton.cdiv(n, 256)
+            rows = self.projection_rows
+            products = triton.cdiv(b, rows) * triton.cdiv(n, 64) * self.parts
+            groups = b * triton.cdiv(n, self.score_width)
             if not score_only:
                 groups += products * (2 if self.delta_limit else 1)
             _project_delta[(groups,)](self.state, self.j, self.symmetric, self.stable, self.flips,
                                       self.counts, self.field, self.change, n, b, self.parts,
-                                      64, 32, 16, 256, DELTA_LIMIT=self.delta_limit, SCORE_ONLY=score_only)
+                                      64, rows, 16, self.score_width, DELTA_LIMIT=self.delta_limit,
+                                      SCORE_ONLY=score_only, DIRECT_FLIPS=self.direct_flips,
+                                      panel=self.projection_panel, PANEL_SHAPE=self.panel_shape, **self.worker_launch)
         elif self.parts > 1:
             grid = (triton.cdiv(2 * b, 32), triton.cdiv(n, 64), self.parts)
-            _coupling_partials[grid](self.state, self.j, self.field, 2 * b, n, 32, 64, 16, self.parts)
+            _coupling_partials[grid](self.state, self.j, self.field, 2 * b, n, 32, 64, 16, self.parts,
+                                     self.projection_panel, self.panel_shape, DEPENDENT=bool(self.worker_launch))
         else:
             torch.mm(self.state, self.j, out=self.field[0])
+        self._advance_from_field(delta, score_only)
+
+    def _advance_from_field(self, delta, score_only):
+        b = len(self.x)
         _advance[(b,)](*self.args, delta, self.incremental, *self.parameters, GROUPS=self.groups,
                        DELTA_LIMIT=self.delta_limit, SCORE_ONLY=score_only,
                        columns=self.sparse.x_columns if self.sparse is not None else None,
                        nonfinite=self.sparse.nonfinite if self.sparse is not None else None,
-                       num_warps=8 if self.parts > 1 else 4, enable_fp_fusion=False)
+                       WORKER_FLIPS=self.worker_flips, DIRECT_FLIPS=self.direct_flips, num_warps=8 if self.parts > 1 else 4,
+                       enable_fp_fusion=False, **self.worker_launch)
 
     def _prepare_matrix(self):
-        self.j.copy_(self.host_j, non_blocking=True)
+        if not self.upload_before_run:
+            self.j.copy_(self.host_j, non_blocking=True)
         if self.incremental:
-            torch.add(self.j * 0.5, self.j.T, alpha=0.5, out=self.symmetric)
+            n = self.j.shape[0]
+            tile = 16
+            tiles = triton.cdiv(n, tile)
+            _symmetric_couplings[(tiles * (tiles + 1) // 2,)](self.j, self.symmetric, n, tile, self.projection_panel, self.panel_shape)
         if self.sparse is not None:
             self.sparse.pack()
 
-    def initialize(self):
-        if self.sparse is None:
-            self._prepare_matrix()
-        if self.has_h:
+    def _initialize_checked_cac(self, cached=False):
+        b, n = self.x.shape
+        tile = 16
+        tiles = triton.cdiv(n, tile)
+        blocks = (0 if cached else tiles * (tiles + 1) // 2) + triton.cdiv(b * n, 256)
+        _prepare_cac_state[(blocks,)](self.j, self.symmetric, self.initial_x, self.state, self.errors,
+                                      self.best_s, self.control, n, b, tile, self.projection_panel, CACHED=cached)
+        self.control[1].fill_(self.target)
+        self.energies(self.best_s, out=self.best_e)
+
+    def initialize(self, prepare_inputs=True):
+        if prepare_inputs and self.has_h:
             self.h.copy_(self.host_h, non_blocking=True)
+        if prepare_inputs and self.check_cac_matrix:
+            # Keep the original draw for a replay after an input matrix changes.
+            self.initial_x.uniform_(-5e-4, 5e-4)
+            self._initialize_checked_cac()
+            return
+        if prepare_inputs and self.sparse is None:
+            self._prepare_matrix()
         if self.sparse is not None:
+            if not self.cac:
+                self.sparse.initialize_ahc(self.initial_x, self.state, self.errors, self.best_s, self.best_e)
+                return
             self.x.copy_(self.initial_x)
         elif self.groups > 1:
             # Preserve the shape and alignment of each original Philox draw.
@@ -799,6 +853,11 @@ class _Loop:
                 group.copy_(self.group_state.uniform_(-5e-4, 5e-4))
         else:
             self.x.uniform_(-5e-4, 5e-4)
+            if self.check_cac_matrix:
+                self.initial_x.copy_(self.x)
+        self._initialize_spin_state()
+
+    def _initialize_spin_state(self):
         self.sig.copy_(torch.where(self.x > 0, 1.0, -1.0))
         self.errors.fill_(1)
         if self.cac:
@@ -815,24 +874,28 @@ class _Loop:
         raw = matrix.reshape(-1).view(np.uint8)
         stride = max(1, len(matrix) // 8)
         coarse = matrix[::stride, ::stride].tobytes()
-        block = 4096
+        block = _MATRIX_COMPARE_BLOCK.itemsize
         probe = raw[self.probe_offset:self.probe_offset + block].tobytes()
         key = (matrix.dtype, coarse, probe)
         speculative = self.snapshot is not None and key == self.sample
         if speculative:
             self.speculative.replay()
-            stop = raw.size // block * block
-            matches = raw[:stop].view("V4096") == self.snapshot[:stop].view("V4096")
-            blocks_match = bool(matches.all())
-            if blocks_match and np.array_equal(raw[stop:], self.snapshot[stop:]):
-                if self.tail is not None:
+            # One verified reuse lets the tail overlap subsequent full matrix checks.
+            early_tail = self.reused_sparse_matrix and self.tail is not None
+            if early_tail:
+                self.tail.replay()
+            changed = _first_changed_block(raw, self.snapshot)
+            if changed is None:
+                if self.tail is not None and not early_tail:
                     self.tail.replay()
+                self.reused_sparse_matrix = True
                 return
             # Probe the last mismatched block first on future mutable inputs.
-            self.probe_offset = stop if blocks_match else int(matches.argmin()) * block
+            self.probe_offset = changed
 
+        self.reused_sparse_matrix = False
         self.host_j.copy_(torch.from_numpy(matrix))
-        self._prepare_matrix()
+        self.matrix_graph.replay()
         if speculative:
             self.recovery.replay()
         else:
