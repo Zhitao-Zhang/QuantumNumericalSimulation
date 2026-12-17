@@ -1516,3 +1516,275 @@ class CudaSolverTest(unittest.TestCase):
                                 torch, "sum", side_effect=AssertionError("Unfused final reduction")):
                             actual = plan.energies(spins, out=plan.result_energy)
                         torch.testing.assert_close(actual.view(torch.int32), expected.view(torch.int32), rtol=0, atol=0)
+
+    def test_sparse_ahc_returns_one_byte_per_spin_and_independent_fp32_arrays(self):
+        from importlib.util import find_spec
+        from cimsim import _cuda
+
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell with CuPy is required")
+        stream = torch.cuda.Stream()
+        with torch.cuda.stream(stream):
+            for n in (769, 1000):
+                with self.subTest(spins=n):
+                    b = 64
+                    plan = _cuda._Loop(n, b, stream.device, stream.cuda_stream, False, False,
+                                      (.05, .2, 1., .05, .07, .2, 0., 0.), 32, True)
+                    self.assertEqual(plan.host_spins.dtype, torch.int8)
+                    self.assertTrue(plan.host_spins.is_pinned())
+                    storage = plan.host_spins.untyped_storage()
+                    self.assertEqual(storage.nbytes(), b * n + 4 * b)
+                    self.assertEqual(storage.data_ptr(), plan.host_energies.untyped_storage().data_ptr())
+                    matrix = np.zeros((n, n), dtype=np.float32)
+                    matrix[0, 1] = matrix[1, 0] = 0.5
+                    plan.run_sparse(matrix)
+                    stream.synchronize()
+                    result = _cuda._read_constant_result(plan, 0.)
+                    expected = plan.best_s.cpu().numpy()
+                    self.assertEqual(result.all_best_spins.dtype, np.float32)
+                    self.assertTrue(result.all_best_spins.flags.c_contiguous)
+                    np.testing.assert_array_equal(result.all_best_spins.view(np.uint32), expected.view(np.uint32))
+                    np.testing.assert_array_equal(result.all_best_energies, -.5 * expected[:, 0] * expected[:, 1])
+                    plan.best_s.zero_()
+                    plan.harvest()
+                    stream.synchronize()
+                    zeros = _cuda._read_constant_result(plan, 0.)
+                    np.testing.assert_array_equal(zeros.all_best_spins.view(np.uint32), 0)
+                    np.testing.assert_array_equal(result.all_best_spins, expected)
+
+    def test_sparse_final_score_selects_the_best_spins_in_one_kernel(self):
+        from importlib.util import find_spec
+        from cimsim import _cuda
+
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("The sparse AHC path requires Blackwell and CuPy")
+        stream = torch.cuda.current_stream()
+        for n in (769, 1000):
+            with self.subTest(spins=n):
+                plan = _cuda._Loop(n, 64, stream.device, stream.cuda_stream, False, False,
+                                  (.05, .2, 1., .05, .07, .2, 0., 0.), 6, True)
+                torch.manual_seed(19)
+                plan.host_j.uniform_(-.2, .2)
+                plan.host_j.masked_fill_(plan.host_j.abs() < .17, 0.)
+                plan._prepare_matrix()
+                plan.initial_x.uniform_(-5e-4, 5e-4)
+                plan.initialize()
+                for tick in range(5):
+                    plan.step(tick)
+                old = 0
+                plan.tile_best[old][::3] = float("inf")
+                plan.tile_best[old][1::3] = -float("inf")
+                plan.tile_best[old][2::3] = float("nan")
+                outputs = (plan.change, plan.tile_quadratic[1], plan.tile_best[1], plan.best_s)
+                initial = [v.clone() for v in outputs]
+                plan.sparse.project(use_masks=True, score_only=True)
+                _cuda._advance_tile[(plan.sparse.tiles, 8)](
+                    plan.state, plan.field, plan.errors, plan.best_s, *plan.tile_best,
+                    *plan.tile_quadratic, plan.change, plan.stable, plan.sparse.flip_words,
+                    plan.sparse.positive_words, plan.sparse.x_columns, plan.sparse.nonfinite,
+                    n, 64, *plan.tile_params, True, num_warps=4, enable_fp_fusion=False)
+                expected = [v.clone().view(torch.int32) for v in outputs]
+                for dest, saved in zip(outputs, initial):
+                    dest.copy_(saved)
+                with patch.object(_cuda, "_advance_tile", Mock()):
+                    plan.step(5, score_only=True)
+                for value, reference in zip(outputs, expected):
+                    torch.testing.assert_close(value.view(torch.int32), reference, rtol=0, atol=0)
+
+    def test_sparse_warp_update_preserves_ieee_state_and_masks(self):
+        from importlib.util import find_spec
+        if (find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0)
+                or torch.cuda.get_device_properties(0).multi_processor_count != 110):
+            self.skipTest("The update kernel targets the 110-SM Blackwell device")
+        from cimsim import _cuda
+
+        n, batch = 813, 64
+        stream = torch.cuda.current_stream()
+        params = (.037, .35, .72, .09, .13, .31, 0., 0.)
+        plan = _cuda._Loop(n, batch, stream.device, stream.cuda_stream, False, False,
+                          params, 40, True)
+        self.assertIsNotNone(plan.warp_update_args)
+        rng = np.random.default_rng(701)
+        j = rng.standard_normal((n, n)).astype(np.float32)
+        j[rng.random(j.shape) > .12] = 0.
+        plan.host_j.copy_(torch.from_numpy(j))
+        plan._prepare_matrix()
+        torch.manual_seed(11)
+        plan.initial_x.uniform_(-5e-4, 5e-4)
+        plan.initialize()
+        for tick in range(3):
+            plan.step(tick)
+        raw = np.array([1, 0x80000001, 0, 0x80000000, 0x7f800000,
+                        0x7fc00000, 0xff800000, 0x00800000], dtype=np.uint32)
+        special = torch.from_numpy(raw.view(np.float32)).to(stream.device)
+        plan.x[0, :8].copy_(special)
+        plan.errors[1, -8:].copy_(special)
+        plan.sparse.x_columns.copy_(plan.x.T)
+        plan.sparse.nonfinite[0] = 1
+        buffers = (plan.state, plan.errors, plan.best_s, plan.stable, plan.change,
+                   *plan.tile_best, *plan.tile_quadratic, plan.sparse.x_columns,
+                   plan.sparse.flip_words, plan.sparse.positive_words, plan.sparse.nonfinite)
+        before = [buf.clone() for buf in buffers]
+        with patch.object(plan, "warp_update_args", None):
+            plan.step(3)
+        expected = [buf.clone().view(torch.int32) for buf in buffers]
+        for buf, initial in zip(buffers, before):
+            buf.copy_(initial)
+        plan.step(3)
+        for buf, result in zip(buffers, expected):
+            torch.testing.assert_close(buf.view(torch.int32), result, rtol=0, atol=0)
+
+    def test_sparse_warp_update_keeps_subnormal_feedback_coefficient(self):
+        from importlib.util import find_spec
+        if (find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0)
+                or torch.cuda.get_device_properties(0).multi_processor_count != 110):
+            self.skipTest("The update kernel targets the 110-SM Blackwell device")
+        from cimsim import _cuda
+
+        n, batch = 813, 64
+        stream = torch.cuda.current_stream()
+        beta = 2. ** -128
+        params = (1., 1., 0., beta, 0., 0., 0., 0.)
+        plan = _cuda._Loop(n, batch, stream.device, stream.cuda_stream, False, False,
+                          params, 32, True)
+        plan.host_j.zero_()
+        plan._prepare_matrix()
+        plan.initial_x.fill_(1e16)
+        plan.initialize()
+        plan.step(0)
+        previous = plan.errors.clone()
+        expected = previous + ((-beta) * (plan.x * plan.x)) * previous
+        self.assertTrue((expected < previous).all())
+        plan.step(1)
+        torch.testing.assert_close(plan.errors.view(torch.int32), expected.view(torch.int32),
+                                   rtol=0, atol=0)
+
+    def test_sparse_warp_update_preserves_exceptional_parameter_handling(self):
+        from importlib.util import find_spec
+        if (find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0)
+                or torch.cuda.get_device_properties(0).multi_processor_count != 110):
+            self.skipTest("The update kernel targets the 110-SM Blackwell device")
+        from cimsim import _cuda
+
+        stream = torch.cuda.current_stream()
+        for beta in (float("nan"), 1e50):
+            with self.subTest(beta=beta):
+                params = (.05, .2, 1., beta, .1, .2, 0., 0.)
+                plan = _cuda._Loop(769, 64, stream.device, stream.cuda_stream, False, False,
+                                  params, 40, True)
+                self.assertIsNone(plan.warp_update_args)
+
+    def test_tiled_ahc_uses_solver_parameters_and_partial_last_word(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell with CuPy is required")
+        import threading
+        from cimsim import _cuda
+        from cimsim._sparse_cuda import _TextureProjection
+
+        rng = np.random.default_rng(819)
+        j = rng.uniform(-1, 1, (813, 813))
+        j[rng.random(j.shape) > .13] = 0
+        options = dict(batch_size=64, dt=.037, num_timesteps=3, eps=.13, beta=.09,
+                       r=.35, mu=.72, a0=.31, device="cuda", save_trajectories=False)
+        with patch.object(_cuda, "_sparse_column_group", return_value=0):
+            torch.manual_seed(62)
+            expected = solve_ahc(j, **options)
+        with patch.object(_cuda, "_local", threading.local()), patch.object(
+                _TextureProjection, "project", autospec=True, side_effect=_TextureProjection.project) as project:
+            torch.manual_seed(62)
+            actual = solve_ahc(j, **options)
+        self.assertTrue(project.called)
+        np.testing.assert_array_equal(actual.all_best_spins, expected.all_best_spins)
+        np.testing.assert_allclose(actual.all_best_energies, expected.all_best_energies, atol=.005, rtol=2e-5)
+
+    def test_short_cac_uploads_each_matrix_on_the_callers_stream(self):
+        import threading
+        from cimsim import _cuda
+
+        n = 515
+        matrix = np.zeros((n, n), dtype=np.float32)
+        opts = dict(batch_size=32, num_timesteps=128, device="cuda",
+                    r=-19., mu=0., beta=0., save_trajectories=False)
+        actual_copy = torch.Tensor.copy_
+        observations = []
+        stream = torch.cuda.Stream()
+
+        def observe(dst, src, *args, **kwargs):
+            if (dst.is_cuda and src.device.type == "cpu" and
+                    src.shape == (n, n) and src.is_pinned()):
+                observations.append((torch.cuda.is_current_stream_capturing(),
+                                     torch.cuda.current_stream().cuda_stream))
+            return actual_copy(dst, src, *args, **kwargs)
+
+        with torch.cuda.stream(stream), patch.object(_cuda, "_local", threading.local()), \
+                patch.object(torch.Tensor, "copy_", observe):
+            for weight in (0.5, -2.0, 1.5):
+                matrix[0, -1] = matrix[-1, 0] = weight
+                torch.manual_seed(531)
+                result = solve_cac(matrix, **opts)
+                spins = result.all_best_spins
+                np.testing.assert_array_equal(result.all_best_energies, -weight * spins[:, 0] * spins[:, -1])
+        self.assertEqual(observations, [(False, stream.cuda_stream)] * 3)
+
+    def test_graph_scores_the_result_before_copying_spins_to_host(self):
+        import threading
+        from cimsim import _cuda
+
+        matrix = np.eye(70, dtype=np.float32)
+        events = []
+        copy = torch.Tensor.copy_
+        energies = _cuda._Loop.energies
+
+        def score(plan, spins):
+            events.append("score")
+            return energies(plan, spins)
+
+        def observe(dst, src, *args, **kwargs):
+            if dst.device.type == "cpu" and src.is_cuda and dst.shape == (2, 70):
+                events.append("download")
+            return copy(dst, src, *args, **kwargs)
+
+        with patch.object(_cuda, "_local", threading.local()), \
+                patch.object(_cuda._Loop, "energies", score), patch.object(torch.Tensor, "copy_", observe):
+            result = solve_ahc(matrix, device="cuda", batch_size=2, num_timesteps=1,
+                               save_trajectories=False)
+        self.assertEqual(events, ["score", "download"])
+        np.testing.assert_array_equal(result.all_best_energies, np.full(2, -35.))
+
+    def test_grouped_projection_covers_partial_row_and_column_tiles(self):
+        import threading
+        import triton
+        from cimsim import _cuda, solve
+
+        if torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell is required")
+        n, trials = 1025, 65
+        matrix = np.zeros((n, n), dtype=np.float32)
+        matrix[-1, 0] = matrix[0, -1] = 3.
+        grids = []
+        project = _cuda._project_delta
+
+        class ObserveGrid:
+            def __getitem__(self, grid):
+                grids.append(grid[0])
+                return project[grid]
+
+        torch.manual_seed(718)
+        with patch.object(_cuda, "_local", threading.local()), \
+                patch.object(_cuda, "_project_delta", ObserveGrid()):
+            result = solve(matrix, device="cuda", batch_size=trials, algorithm="ahc", num_timesteps=1)
+        next_draw = torch.rand(8, device="cuda")
+        batch = 4 * trials
+        products = triton.cdiv(batch, 64) * triton.cdiv(n, 64) * 8
+        self.assertIn(products + batch * triton.cdiv(n, 256), grids)
+        spins = result.all_best_spins
+        np.testing.assert_array_equal(result.all_best_energies, -3. * spins[:, 0] * spins[:, -1])
+
+        torch.manual_seed(718)
+        with patch("cimsim.solver._uses_split_projection", return_value=False):
+            independent = solve(matrix, device="cuda", batch_size=trials,
+                                algorithm="ahc", num_timesteps=1)
+        np.testing.assert_array_equal(spins, independent.all_best_spins)
+        np.testing.assert_array_equal(result.all_best_energies, independent.all_best_energies)
+        torch.testing.assert_close(torch.rand(8, device="cuda"), next_draw, rtol=0, atol=0)
