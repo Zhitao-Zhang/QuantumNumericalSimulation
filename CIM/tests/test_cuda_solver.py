@@ -974,3 +974,277 @@ class CudaSolverTest(unittest.TestCase):
         np.testing.assert_array_equal(actual.all_best_spins, expected.all_best_spins)
         np.testing.assert_allclose(actual.all_best_energies, expected.all_best_energies,
                                    rtol=2e-5, atol=.005)
+
+    def test_sparse_projection_group_selection_uses_the_existing_matrix_sample(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("Blackwell and CuPy are required")
+        from cimsim import _cuda
+
+        device = torch.cuda.current_device()
+        for n in (896, 1000):
+            matrix = np.zeros((n, n), dtype=np.float32)
+            sample = matrix[::n//32, ::n//32]
+            for density, expected in ((.19, 4), (.25, 1), (.32, 0)):
+                sample.fill(0)
+                sample.flat[:round(density * sample.size)] = 1
+                if expected == 4 and (n == 896 or torch.cuda.get_device_properties(device).multi_processor_count != 110):
+                    expected = 1
+                self.assertEqual(_cuda._sparse_column_group(matrix, 64, device, False, 200), expected)
+
+    def test_first_aligned_field_tile_covers_every_partition_and_trajectory(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("Blackwell and CuPy are required")
+        import cupy as cp
+        from cimsim._sparse_cuda import _TextureProjection
+
+        if torch.cuda.get_device_properties(torch.cuda.current_device()).multi_processor_count != 110:
+            self.skipTest("The 40-column layout requires a 110-SM device")
+        for n in (1000, 999):
+            with self.subTest(n=n):
+                matrix = torch.zeros(n, n, device="cuda")
+                matrix[1::256] = 1.
+                field = torch.full((4, 64, n), -1., device="cuda")
+                scratch = torch.zeros(64, n, device="cuda")
+                counts = torch.zeros(64, dtype=torch.int32, device="cuda")
+                plan = _TextureProjection(matrix, field, matrix, counts, scratch.int(), scratch, scratch,
+                                          align_columns=True)
+                amplitudes = torch.arange(1, 257, dtype=torch.float32, device="cuda").reshape(4, 64)
+                plan.x_columns.zero_()
+                plan.x_columns[1::256] = amplitudes
+                plan.pack()
+                with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+                    plan._projections[True, False]((8,), (plan._field_threads,), plan._project_args)
+                columns = plan._field_threads // 8
+                expected = torch.full_like(field, -1.)
+                if n % columns == 0:
+                    expected[:, :, :columns] = amplitudes[:, :, None]
+                else:
+                    # With a partial last tile, eight blocks cover columns of the first half-batch.
+                    expected[0, :32, :8*columns] = amplitudes[0, :32, None]
+                torch.testing.assert_close(field, expected, rtol=0, atol=0)
+
+    def test_aligned_slots_preserve_signed_zero_and_refresh_repacked_weights(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0):
+            self.skipTest("Blackwell and CuPy are required")
+        from cimsim._sparse_cuda import _TextureProjection
+
+        n = 1000
+        matrix = torch.zeros(n, n, device="cuda")
+        scratch = torch.zeros(64, n, device="cuda")
+        counts = torch.zeros(64, device="cuda", dtype=torch.int32)
+        fields = [torch.empty(4, 64, n, device="cuda") for _ in range(2)]
+        plans = [_TextureProjection(matrix, f, matrix, counts, scratch.int(), scratch, scratch,
+                                    align_columns=flag) for f, flag in zip(fields, (False, True))]
+        for weight, amplitude in ((-2. ** -149, .125), (-.125, 2. ** -149), (-1., 1.)):
+            matrix.zero_()
+            for c, indexes in enumerate(((1, 2, 3, 17, 18, 19), (1, 17, 18),
+                                          (2, 4, 16), (3, 18, 21, 26))):
+                matrix[list(indexes), c] = weight
+            for p in plans:
+                p.x_columns.fill_(amplitude)
+                p.x_columns[0].fill_(-1.)
+                p.pack()
+                p.project()
+            torch.testing.assert_close(fields[0].view(torch.int32), fields[1].view(torch.int32),
+                                       rtol=0, atol=0)
+            slots = torch.as_tensor(plans[1]._pack_args[1], device="cuda")[0, 0, :2, 1]
+            self.assertTrue((slots[:, 1:] == -2147483648).any())
+        self.assertTrue((fields[1][0, :, 1] == -3.).all())
+
+    def test_sparse_prefix_holes_preserve_bit_patterns_at_texture_border(self):
+        from importlib.util import find_spec
+        if (find_spec("cupy") is None or torch.cuda.get_device_capability() != (12, 0)
+                or torch.cuda.get_device_properties(torch.cuda.current_device()).multi_processor_count != 110):
+            self.skipTest("The branch-free prefix is used on the 110-SM Blackwell GPU")
+        from cimsim._sparse_cuda import _TextureProjection
+
+        n = 1000
+        matrix = torch.zeros(n, n, device="cuda")
+        matrix[1:50, 0] = -.125
+        matrix[::17, 1] = -2. ** -149
+        matrix[7:47:3, 2] = 1.
+        matrix[5:46:5, 3] = -1.
+        fields = [torch.empty(4, 64, n, device="cuda") for _ in range(2)]
+        scratch = torch.zeros(64, n, device="cuda")
+        counts = torch.zeros(64, dtype=torch.int32, device="cuda")
+        plans = [_TextureProjection(matrix, f, matrix, counts, scratch.int(), scratch, scratch,
+                                    align_columns=aligned) for f, aligned in zip(fields, (False, True))]
+        for plan in plans:
+            plan.pack()
+        packets = torch.as_tensor(plans[1]._pack_args[1], device="cuda")[0, 0, :8, :4]
+        shifts = torch.tensor([0, 10, 20], device="cuda")
+        rows = (packets[..., :1] >> shifts) & 1023
+        holes = packets[..., 1:] == -2147483648
+        self.assertTrue(holes.any())
+        self.assertTrue((rows[holes] == 1023).all())
+
+        values = torch.tensor([0., -0., 2. ** -149, -2. ** -149, .125, -.125,
+                               float("inf"), float("nan")], device="cuda").repeat(8)
+        for plan in plans:
+            plan.x_columns.copy_(values.expand(n, -1))
+            plan.x_columns[-1].fill_(-13.5)
+            plan.nonfinite.copy_((~values.isfinite()).int())
+            plan.project()
+        torch.testing.assert_close(fields[0].view(torch.int32), fields[1].view(torch.int32),
+                                   rtol=0, atol=0)
+
+    def test_sparse_projection_packs_three_edges_with_lossless_rows_and_weights(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell with CuPy is required")
+        from cimsim._sparse_cuda import _TextureProjection
+
+        n, col = 1024, 35
+        matrix = torch.zeros(n, n, device="cuda")
+        state = torch.zeros(64, n, device="cuda")
+        counts = torch.zeros(64, device="cuda", dtype=torch.int32)
+        field = torch.empty(4, 128, n, device="cuda")
+        change = torch.empty(64, 4, device="cuda")
+        plan = _TextureProjection(matrix, field, matrix, counts, state.int(), state, change)
+        for length in (256, 62, 5, 0):
+            matrix.zero_()
+            rows = torch.arange(n - length, n, device="cuda", dtype=torch.int32)
+            weights = (rows - 900).float() + 0.25
+            matrix[rows.long(), col] = weights
+            plan.pack()
+            packets = torch.as_tensor(plan._pack_args[1], device="cuda")
+            self.assertEqual(packets.shape, (4, plan.tiles, 86, 32, 4))
+            column = packets[3, col // 32, :, col % 32]
+            shifts = torch.tensor([0, 10, 20], device="cuda")
+            indices = ((column[:, :1] >> shifts) & 1023).flatten()
+            bits = column[:, 1:].reshape(-1)
+            torch.testing.assert_close(indices[:length], rows.long())
+            torch.testing.assert_close(bits[:length], weights.view(torch.int32))
+            used = max(60, (length + 2) // 3 * 3)
+            self.assertTrue(torch.all(indices[length:used] == 0))
+            self.assertTrue(torch.all(bits[length:used] == 0))
+
+    def test_sparse_pack_covers_all_padded_columns_in_half_tile_blocks(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell with CuPy is required")
+        from cimsim._sparse_cuda import _TextureProjection
+
+        n = 993
+        matrix = torch.zeros(n, n, device="cuda")
+        state = torch.zeros(64, n, device="cuda")
+        plan = _TextureProjection(matrix, torch.empty(4, 128, n, device="cuda"), matrix,
+                                  state[:, 0].int(), state.int(), state, state[:, :4])
+        for col in (0, 15, 16, 31, 32, n - 1):
+            matrix[col, col] = col + 1.
+        lengths = torch.as_tensor(plan._pack_args[2], device="cuda")
+        lengths.fill_(-1)
+        with patch.object(plan, "_pack", wraps=plan._pack) as kernel:
+            plan.pack()
+        expected = torch.zeros_like(lengths).view(4, -1)
+        for col in (0, 15, 16, 31, 32, n - 1):
+            expected[col // 256, col] = 1
+        torch.testing.assert_close(lengths.view(4, -1), expected)
+        grid, _, _ = kernel.call_args.args
+        self.assertLessEqual(grid[0], 2 * plan.tiles)
+
+    def test_dense_fallback_preserves_each_partition_in_mixed_trajectory_groups(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell with CuPy is required")
+        from cimsim._sparse_cuda import _TextureProjection
+
+        n, batch = 1001, 64
+        j = torch.eye(n, device="cuda")
+        x = torch.zeros(batch, n, device="cuda")
+        field = torch.empty(4, 2 * batch, n, device="cuda")
+        stable = torch.zeros_like(x)
+        counts = torch.zeros(batch, dtype=torch.int32, device="cuda")
+        flips = torch.empty_like(x, dtype=torch.int32)
+        change = torch.empty(batch, 4, device="cuda")
+        plan = _TextureProjection(j, field, j, counts, flips, stable, change)
+        partials = field.flatten()[:4 * batch * n].view(4, batch, n)
+        # The last element in each partition exercises both full and partial unrolls.
+        cols = [255, 511, 767, n - 1]
+        for part, col in enumerate(cols):
+            x[:, col].view(torch.int32).fill_(1 + part)
+        plan.pack()
+        for bad_rows in ([0], [3, 4, 31, 32, 63], list(range(batch))):
+            mixed = x.clone()
+            plan.nonfinite.zero_()
+            for row in bad_rows:
+                mixed[row, cols[row % 4]] = float("inf") if row % 2 else -float("inf")
+                plan.nonfinite[row] = 1
+            plan.x_columns.copy_(mixed.T)
+            plan.project()
+            for part, col in enumerate(cols):
+                expected = torch.zeros_like(x)
+                expected[:, col] = mixed[:, col]
+                # Every off-diagonal zero weight multiplies the row's infinity.
+                for row in bad_rows:
+                    if row % 4 == part:
+                        expected[row].fill_(float("nan"))
+                        expected[row, col] = mixed[row, col]
+                torch.testing.assert_close(partials[part], expected, rtol=0, atol=0, equal_nan=True)
+
+    def test_texture_projection_keeps_overfull_columns_and_partial_tiles(self):
+        from importlib.util import find_spec
+        if find_spec("cupy") is None or torch.cuda.get_device_capability()[0] != 12:
+            self.skipTest("Blackwell with CuPy is required")
+        from cimsim._sparse_cuda import _TextureProjection
+
+        wide = torch.cuda.get_device_properties(torch.cuda.current_device()).multi_processor_count == 110
+        for n, width in ((773, 32), (896, 32), (897, 40 if wide else 32), (1001, 40 if wide else 32)):
+            with self.subTest(n=n):
+                batch = 64
+                rng = np.random.default_rng(193)
+                j = torch.empty(n, n, device="cuda")
+                x = torch.tensor(rng.normal(size=(batch, n)), dtype=torch.float32, device="cuda")
+                field = torch.empty(4, 2 * batch, n, device="cuda")
+                stable = torch.empty_like(x)
+                counts = torch.zeros(batch, device="cuda", dtype=torch.int32)
+                flips = torch.empty_like(stable, dtype=torch.int32)
+                change = torch.empty(batch, (n + 255) // 256, device="cuda")
+                projection = _TextureProjection(j, field, j, counts, flips, stable, change)
+                projection.x_columns[:n].copy_(x.T)
+                for density in (0.2, 0.04):
+                    weights = rng.normal(size=(n, n)).astype(np.float32)
+                    weights[rng.random(weights.shape) >= density] = 0
+                    weights[:256, -1] = rng.normal(size=256)
+                    j.copy_(torch.from_numpy(weights))
+                    projection.pack()
+                    mode = (False, False)
+                    launch = Mock(wraps=projection._projections[mode])
+                    with patch.dict(projection._projections, {mode: launch}):
+                        projection.project()
+                    grid, block, arguments = launch.call_args.args
+                    self.assertIs(arguments, projection._project_args)
+                    self.assertEqual(grid, (8 * ((n + width - 1) // width) + batch,))
+                    self.assertEqual(block, (8 * width,))
+                    partials = field.flatten()[:4 * batch * n].view(4, batch, n)
+                    torch.testing.assert_close(partials.sum(0).double(), x.double() @ j.double(),
+                                               rtol=1e-5, atol=3e-5)
+                    self.assertTrue(torch.all(change == 0))
+
+                x[0, 2] = float("inf")
+                x[1, 0] = float("nan")
+                projection.x_columns.copy_(x.T)
+                projection.nonfinite[:2].fill_(1)
+                projection.project()
+                torch.testing.assert_close(partials.sum(0).double(), x.double() @ j.double(),
+                                           rtol=1e-5, atol=3e-5, equal_nan=True)
+
+                # Preserve both subnormal inputs and subnormal FMA results.
+                j.zero_()
+                j[0, 0] = .5
+                j[1, 1] = 2.0 ** -127
+                x.zero_()
+                x[:, 0] = 2.0 ** -126
+                x[:, 1] = 1
+                x[:, 2] = 2.0 ** -127
+                j[2, 2] = 1
+                projection.x_columns.copy_(x.T)
+                projection.nonfinite.zero_()
+                projection.pack()
+                projection.project()
+                expected_bits = np.float32(2.0 ** -127).view(np.int32).item()
+                for col in (0, 1, 2):
+                    self.assertTrue(torch.all(partials[0, :, col].view(torch.int32) == expected_bits))
