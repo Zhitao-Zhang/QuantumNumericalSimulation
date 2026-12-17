@@ -2,6 +2,18 @@
 
 本分支复现 umi 上的 50 Hz、单炮、三检双分量合成反演。GPU CIM/AHC 解四个区域速度增量的 12 自旋子问题，CUDA FEM 计算正演、切线、离散伴随和非线性候选波形。初始四区均为 3000 m/s，最多更新 20 步。程序在新的输出目录重新计算全部波形，完成后逐步统计首次达到四区最大误差 7.5 m/s 的时间。
 
+## CIM 模拟器与回归测试
+
+[四区域优化器中的 cimsim](CMAME/validated_four_region_20261204/CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim) 是本分支的模拟器源码。独立入口 `CIM/cimsim` 使用相对符号链接，单独运行时请保留仓库目录结构和符号链接。用 `reproduce.py` 生成的运行目录包含实际源码和 [GPU 算例清单](CMAME/validated_four_region_20261204/gpu_case_manifest.json)，可独立运行。逐步结果中的 `cim_encoding.cim_simulator_commit` 取自该清单。
+
+在仓库根目录执行以下命令。完整 GPU 回归环境为 RTX PRO 5000、PyTorch 2.8.0+cu128、Triton 3.4.0 和 CuPy 13.6.0。部分大规模稀疏投影、CAC 和多流测试有设备与依赖要求，请检查跳过数量。四区域 FWI 使用带外场的 12 自旋 AHC，未使用千自旋专用的稀疏投影或并发求解路径。
+
+```bash
+(cd CIM && python3 -m unittest discover -s tests -v)
+```
+
+本次集成在上述设备上通过 68 项 CUDA 求解器测试和 3 项打包检查。使用下文优化版的 20 步归档波形、各步扰动、搜索上下界和原种子重新构造 QUBO，逐步重放 CIM。全部位串和速度增量与原记录完全一致，双精度复评能量的相对差异均不超过 1e-12。重放复用了波形。另用打包后的程序无缓存完成首步更新，目标函数为 0.00022413639122975394，模型更新获接受并通过独立审计。下文 20 步端到端计时仅对应原标注的两个版本。
+
 ## 运行
 
 使用有 NVIDIA GPU 的 Linux 主机，准备 GNU Make、g++、GNU patch、sha256sum、Python 3、NumPy、启用 CUDA 的 PyTorch，以及包含 nvcc 和 cuBLAS 的 CUDA Toolkit。确保 nvcc 在 PATH 中，构建时用 `-arch=native` 选择当前可见的 GPU。原实验环境为 GCC 12.2、NumPy 2.4.6、PyTorch 2.13.0+cu126、Triton 3.7.1 和 NVIDIA A100 40 GB。先在已分配的 GPU 环境中运行：
