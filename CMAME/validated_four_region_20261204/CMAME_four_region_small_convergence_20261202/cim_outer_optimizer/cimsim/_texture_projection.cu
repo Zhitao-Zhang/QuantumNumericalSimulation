@@ -1,36 +1,132 @@
-// Four K partitions. One warp packs each column in increasing source-row order.
+// Four K partitions retain increasing source-row order in each column.
 constexpr int tiles = (N + 31) / 32;
+constexpr int field_tiles = (N + FIELD_COLUMNS - 1) / FIELD_COLUMNS;
 constexpr int prefix = 60;
+#ifdef ALIGN_SPARSE_COLUMNS
+constexpr bool align_columns = true;
+#else
+constexpr bool align_columns = false;
+#endif
+// Real weights omit both signs of zero. Negative zero marks a hole with no FMA.
+constexpr unsigned skipped_weight = 0x80000000U;
+#ifdef USE_BORDER_PREFIX
+constexpr int border_packets = 8;
+static_assert(N < 1023, "The border row must be outside the amplitude texture");
+#else
+constexpr int border_packets = 0;
+#endif
 
-extern "C" __global__ void pack_columns(const float* matrix, int2* edges, int* lengths) {
-    const int lane = threadIdx.x % 32;
-    const int col = blockIdx.x * 8 + threadIdx.x / 32;
-    const int part = blockIdx.y;
-    const int base = (part * tiles + col / 32) * 256 * 32 + col % 32;
-    int count = 0;
-    for (int group = 0; group < 8; ++group) {
-        const int k = part * 256 + group * 32 + lane;
-        const float value = k < N && col < N ? matrix[k * N + col] : 0.f;
-        const bool nonzero = (__float_as_uint(value) & 0x7fffffffU) != 0;
-        const unsigned mask = __ballot_sync(0xffffffff, nonzero);
-        if (nonzero) {
-            const int slot = count + __popc(mask & ((1u << lane) - 1));
-            edges[base + slot * 32] = make_int2(k, __float_as_int(value));
-        }
-        count += __popc(mask);
+// One 128-bit packet holds three 10-bit absolute row indices and three FP32 weights.
+constexpr int edges_per_packet = 3;
+constexpr int packets_per_column = PACKETS_PER_COLUMN;
+constexpr int capacity = packets_per_column * edges_per_packet;
+static_assert(capacity >= prefix, "Packets must hold the unrolled prefix");
+static_assert(N <= 1024 && prefix % edges_per_packet == 0, "Invalid edge packet dimensions");
+
+__device__ __forceinline__ int packet_offset(int part, int col, int packet) {
+    return ((part * tiles + col / 32) * packets_per_column + packet) * 32 + col % 32;
+}
+
+extern "C" __global__ void pack_columns(const float* matrix, uint4* packets, int* lengths) {
+    constexpr int rows_per_thread = PACK_COLUMNS;
+    constexpr int segments = 256 / rows_per_thread;
+    const int part = blockIdx.y, lane_col = threadIdx.x % PACK_COLUMNS;
+    const int segment = threadIdx.x / PACK_COLUMNS, col = blockIdx.x * PACK_COLUMNS + lane_col;
+    __shared__ int offsets[segments + 1][PACK_COLUMNS];
+    __shared__ unsigned weights[256][PACK_COLUMNS];
+    __shared__ unsigned char rows[256][PACK_COLUMNS];
+
+    // Adjacent threads read adjacent columns. Keep each weight's original FP32 bits.
+    unsigned bits[rows_per_thread], mask = 0;
+    #pragma unroll
+    for (int i = 0; i < rows_per_thread; ++i) {
+        const int k = part * 256 + segment * rows_per_thread + i;
+        bits[i] = k < N && col < N ? __float_as_uint(matrix[k * N + col]) : 0U;
+        mask |= static_cast<unsigned>((bits[i] & 0x7fffffffU) != 0) << i;
     }
-    for (int slot = count + lane; slot < prefix; slot += 32)
-        edges[base + slot * 32] = make_int2(0, 0);
-    if (lane == 0) lengths[part * tiles * 32 + col] = count;
+    offsets[segment][lane_col] = __popc(mask);
+    __syncthreads();
+    if (segment == 0) {
+        int total = 0;
+        #pragma unroll
+        for (int s = 0; s < segments; ++s) {
+            const int count = offsets[s][lane_col];
+            offsets[s][lane_col] = total;
+            total += count;
+        }
+        offsets[segments][lane_col] = total;
+    }
+    __syncthreads();
+
+    const int count = offsets[segments][lane_col];
+    int anchor = lane_col, slots = count, shift = 0;
+    bool align = false;
+    if (align_columns) {
+        // Pick the longest column in each group of four, breaking ties by column.
+        int code = count * PACK_COLUMNS + PACK_COLUMNS - 1 - lane_col;
+        int shortest = count;
+        #pragma unroll
+        for (int d = 1; d < 4; d *= 2) {
+            code = max(code, __shfl_xor_sync(0xffffffff, code, d, 4));
+            shortest = min(shortest, __shfl_xor_sync(0xffffffff, shortest, d, 4));
+        }
+        const int longest = code / PACK_COLUMNS;
+        align = shortest > 0 && longest < 256;
+        // Do not spill a short column solely because its neighbor is long.
+        align = align && longest + int(count < prefix && longest >= prefix) <= capacity;
+        if (align) {
+            slots = longest;
+            anchor = PACK_COLUMNS - 1 - code % PACK_COLUMNS;
+            // Nondecreasing shifts insert holes while preserving each column's K order.
+            #pragma unroll
+            for (int b = 0; b < segments; ++b)
+                if (b <= segment) shift = max(shift, offsets[b][anchor] - offsets[b][lane_col]);
+            shift = min(shift, slots - count);
+        }
+        #pragma unroll
+        for (int i = 0; i < rows_per_thread; ++i)
+            weights[segment * rows_per_thread + i][lane_col] = 0;
+        __syncthreads();
+    }
+    // Preserve one original row-zero FMA after the last real term for short columns.
+    // Repeating that FMA cannot change its result, including the sign of zero.
+    const int limit = slots + int(align && count < prefix && slots >= prefix);
+    // Negative length skips the tail and joins the exceptional projection path.
+    if (segment == 0) lengths[part * tiles * 32 + col] = limit > capacity ? -1 : limit;
+    int slot = offsets[segment][lane_col] + shift;
+    #pragma unroll
+    for (int i = 0; i < rows_per_thread; ++i) {
+        if (mask & (1U << i)) {
+            rows[slot][lane_col] = segment * rows_per_thread + i;
+            weights[slot][lane_col] = bits[i];
+            ++slot;
+        }
+    }
+    __syncthreads();
+    const int end = (min(capacity, max(limit, prefix)) + edges_per_packet - 1) / edges_per_packet;
+    for (int packet = segment; packet < end; packet += segments) {
+        unsigned indices = 0, values[edges_per_packet];
+        #pragma unroll
+        for (int i = 0; i < edges_per_packet; ++i) {
+            const int pos = packet * edges_per_packet + i;
+            unsigned row = 0, value = 0;
+            if (pos < slots) {
+                value = weights[pos][lane_col];
+                row = part * 256 + rows[pos][align && !value ? anchor : lane_col];
+                if (align && !value) value = skipped_weight;
+            } else if (align && pos != slots) {
+                value = skipped_weight;
+            }
+            // Positive zero from the texture border times negative zero preserves either zero sign.
+            if (packet < border_packets && value == skipped_weight) row = 1023;
+            indices |= row << (10 * i);
+            values[i] = value;
+        }
+        packets[packet_offset(part, col, packet)] = make_uint4(indices, values[0], values[1], values[2]);
+    }
 }
 
-// CuPy enables FTZ for NVRTC. Explicit PTX preserves IEEE subnormals.
-__device__ __forceinline__ float add_rn(float a, float b) {
-    float result;
-    asm("add.rn.f32 %0, %1, %2;" : "=f"(result) : "f"(a), "f"(b));
-    return result;
-}
-
+// The shared reduction source also supplies add_rn and mul_rn.
 __device__ __forceinline__ float fma_rn(float a, float b, float c) {
     float result;
     asm("fma.rn.f32 %0, %1, %2, %3;" : "=f"(result) : "f"(a), "f"(b), "f"(c));
