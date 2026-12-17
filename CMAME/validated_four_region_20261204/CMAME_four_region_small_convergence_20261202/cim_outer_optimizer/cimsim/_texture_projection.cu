@@ -146,94 +146,146 @@ __device__ __forceinline__ void accumulate(float4& sum, float4 x, float weight) 
     sum.w = fma_rn(x.w, weight, sum.w);
 }
 
-extern "C" __global__ void project_and_score(
-    cudaTextureObject_t amplitude, const int2* __restrict__ edges, const int* lengths,
-    float* __restrict__ field, const float* symmetric, const int* counts, const int* flips,
-    const float* stable, float* change, const float* matrix, const int* nonfinite,
-    const unsigned* flip_words, const unsigned* positive_words, int use_masks, int score_only) {
+__device__ __forceinline__ void accumulate_packet(float4& sum, cudaTextureObject_t amplitude,
+                                                  int batch4, uint4 packet, int used, bool border_holes = false) {
+    const unsigned weights[] = {packet.y, packet.z, packet.w};
+    #pragma unroll
+    for (int i = 0; i < edges_per_packet; ++i) {
+        if (i < used && (border_holes || !align_columns || weights[i] != skipped_weight)) {
+            const unsigned row = (packet.x >> (10 * i)) & 1023u;
+            accumulate(sum, amplitudes(amplitude, row * 16 + batch4), __uint_as_float(weights[i]));
+        }
+    }
+}
+
+// Nonfinite groups require zero products. Finite overflow columns omit both
+// signs of zero just like the original sparse loop, preserving signed underflow.
+__device__ __noinline__ float4 replay_projection(cudaTextureObject_t amplitude, const float* matrix,
+                                               int part, int batch4, int col, int nonfinite) {
+    float4 sum = make_float4(0.f, 0.f, 0.f, 0.f);
+    #pragma unroll 32
+    for (int k = part * 256; k < (part + 1) * 256 && k < N; ++k) {
+        const float w = matrix[k * N + col];
+        if (capacity >= 256 || nonfinite || (__float_as_uint(w) & 0x7fffffffU))
+            accumulate(sum, amplitudes(amplitude, k * 16 + batch4), w);
+    }
+    return sum;
+}
+
+template<bool use_masks>
+__device__ __forceinline__ void score_row(int row, const float* symmetric, const int* counts,
+                                          const int* flips, const float* stable, float* change,
+                                          const unsigned* flip_words, const unsigned* positive_words,
+                                          float* warp_sums) {
     const int t = threadIdx.x;
-    if (score_only || blockIdx.x >= tiles * 8) {
-        const int row = score_only ? blockIdx.x : blockIdx.x - tiles * 8;
-        const int warp = t / 32, lane = t % 32, count = counts[row];
-        float sum = 0.f;
-        if (use_masks) {
-            const unsigned flips_word = lane < tiles ? flip_words[row * tiles + lane] : 0;
-            const unsigned signs_word = lane < tiles ? positive_words[row * tiles + lane] : 0;
-            unsigned active = __ballot_sync(0xffffffff, flips_word != 0);
-            float delta[4] = {};
-            while (active) {
-                const int word = __ffs(active) - 1;
-                active &= active - 1;
-                unsigned bits = __shfl_sync(0xffffffff, flips_word, word);
-                const unsigned signs = __shfl_sync(0xffffffff, signs_word, word);
-                while (bits) {
-                    const int bit = __ffs(bits) - 1;
-                    bits &= bits - 1;
-                    const unsigned sign = (signs & (1U << bit)) ? 0U : 0x80000000U;
-                    #pragma unroll
-                    for (int g = 0; g < 4; ++g) {
-                        const int col = warp * 128 + g * 32 + lane;
-                        if (col < N) {
-                            const float w = symmetric[(32 * word + bit) * N + col];
-                            delta[g] = add_rn(delta[g], __uint_as_float(__float_as_uint(w) ^ sign));
-                        }
+    const int warp = t / 32, lane = t % 32;
+    float sum = 0.f;
+    // Only the first eight warps score a row; all threads reach the block barrier.
+    const bool scoring_warp = FIELD_COLUMNS == 32 || warp < 8;
+    if (use_masks && scoring_warp) {
+        const unsigned flips_word = lane < tiles ? flip_words[row * tiles + lane] : 0;
+        const unsigned signs_word = lane < tiles ? positive_words[row * tiles + lane] : 0;
+        unsigned active = __ballot_sync(0xffffffff, flips_word != 0);
+        float delta[4] = {};
+        while (active) {
+            const int word = __ffs(active) - 1;
+            active &= active - 1;
+            unsigned bits = __shfl_sync(0xffffffff, flips_word, word);
+            const unsigned signs = __shfl_sync(0xffffffff, signs_word, word);
+            while (bits) {
+                const int bit = __ffs(bits) - 1;
+                bits &= bits - 1;
+                const unsigned sign = (signs & (1U << bit)) ? 0U : 0x80000000U;
+                #pragma unroll
+                for (int g = 0; g < 4; ++g) {
+                    const int col = warp * 128 + g * 32 + lane;
+                    if (col < N) {
+                        const float w = symmetric[(32 * word + bit) * N + col];
+                        delta[g] = add_rn(delta[g], __uint_as_float(__float_as_uint(w) ^ sign));
                     }
-                }
-            }
-            #pragma unroll
-            for (int g = 0; g < 4; ++g) {
-                const int col = warp * 128 + g * 32 + lane;
-                if (col < N) sum = fma_rn(delta[g], stable[row * N + col], sum);
-            }
-        } else {
-            for (int group = 0; group < 4; ++group) {
-                const int col = warp * 128 + lane + group * 32;
-                if (count && col < N) {
-                    float delta = 0.f;
-                    for (int i = 0; i < count; ++i) {
-                        const int code = flips[row * N + i];
-                        const float weight = symmetric[(abs(code) - 1) * N + col];
-                        const unsigned sign = code > 0 ? 0U : 0x80000000U;
-                        delta = add_rn(delta, __uint_as_float(__float_as_uint(weight) ^ sign));
-                    }
-                    sum = fma_rn(delta, stable[row * N + col], sum);
                 }
             }
         }
-        for (int d = 16; d; d /= 2) sum = add_rn(sum, __shfl_down_sync(0xffffffff, sum, d));
-        __shared__ float warp_sums[8];
-        if (lane == 0) warp_sums[warp] = sum;
-        __syncthreads();
-        if (t < (N + 255) / 256) change[row * ((N + 255) / 256) + t] = add_rn(warp_sums[2*t], warp_sums[2*t+1]);
-        return;
+        #pragma unroll
+        for (int g = 0; g < 4; ++g) {
+            const int col = warp * 128 + g * 32 + lane;
+            const unsigned flipped = __shfl_sync(0xffffffff, flips_word, warp * 4 + g);
+            const unsigned signs = __shfl_sync(0xffffffff, signs_word, warp * 4 + g);
+            const unsigned bit = 1U << lane;
+            const float spin = (flipped & bit) ? 0.f : (signs & bit) ? 1.f : -1.f;
+            if (col < N) sum = fma_rn(delta[g], spin, sum);
+        }
+    } else if (scoring_warp) {
+        const int count = counts[row];
+        for (int group = 0; group < 4; ++group) {
+            const int col = warp * 128 + lane + group * 32;
+            if (count && col < N) {
+                float delta = 0.f;
+                for (int i = 0; i < count; ++i) {
+                    const int code = flips[row * N + i];
+                    const float weight = symmetric[(abs(code) - 1) * N + col];
+                    const unsigned sign = code > 0 ? 0U : 0x80000000U;
+                    delta = add_rn(delta, __uint_as_float(__float_as_uint(weight) ^ sign));
+                }
+                sum = fma_rn(delta, stable[row * N + col], sum);
+            }
+        }
     }
+    for (int d = 16; d; d /= 2) sum = add_rn(sum, __shfl_down_sync(0xffffffff, sum, d));
+    if (lane == 0 && scoring_warp) warp_sums[warp] = sum;
+    __syncthreads();
+    if (t < (N + 255) / 256) change[row * ((N + 255) / 256) + t] = add_rn(warp_sums[2*t], warp_sums[2*t+1]);
+}
 
-    const int tile = blockIdx.x % tiles, part = blockIdx.x / tiles % 4;
-    const int batch4 = (blockIdx.x / (4 * tiles)) * 8 + t % 8;
-    const int col = tile * 32 + t / 8;
+__device__ __forceinline__ void project_field_tile(
+    cudaTextureObject_t amplitude, const uint4* __restrict__ packets, const int* lengths,
+    float* __restrict__ field, const float* matrix, const int* nonfinite) {
+    const int t = threadIdx.x;
+    // Group both trajectory halves and all four partitions of each complete aligned tile.
+    constexpr bool group_by_tile = align_columns && N % FIELD_COLUMNS == 0;
+    const int tile = group_by_tile ? blockIdx.x / 8 : blockIdx.x % field_tiles;
+    const int part = group_by_tile ? blockIdx.x / 2 % 4 : blockIdx.x / field_tiles % 4;
+    const int half_batch = group_by_tile ? blockIdx.x % 2 : blockIdx.x / (4 * field_tiles);
+    const int batch4 = half_batch * 8 + t % 8;
+    const int col = tile * FIELD_COLUMNS + t / 8;
     if (col >= N) return;
-    const int base = (part * tiles + tile) * 256 * 32 + col % 32;
     const int4 flags = reinterpret_cast<const int4*>(nonfinite)[batch4];
     float4 sum = make_float4(0.f, 0.f, 0.f, 0.f);
-    if (flags.x | flags.y | flags.z | flags.w) {
-        // A zero weight multiplied by infinity or NaN must still participate.
-        for (int k = part * 256; k < (part + 1) * 256 && k < N; ++k)
-            accumulate(sum, amplitudes(amplitude, k * 16 + batch4), matrix[k * N + col]);
-    } else {
-        #pragma unroll
-        for (int slot = 0; slot < prefix; ++slot) {
-            const int2 edge = edges[base + slot * 32];
-            accumulate(sum, amplitudes(amplitude, edge.x * 16 + batch4), __int_as_float(edge.y));
-        }
-        const int count = lengths[part * tiles * 32 + col];
-        for (int slot = prefix; slot < count; ++slot) {
-            const int2 edge = edges[base + slot * 32];
-            accumulate(sum, amplitudes(amplitude, edge.x * 16 + batch4), __int_as_float(edge.y));
-        }
+    #pragma unroll
+    for (int packet = 0; packet < prefix / edges_per_packet; ++packet) {
+        accumulate_packet(sum, amplitude, batch4, packets[packet_offset(part, col, packet)],
+                          edges_per_packet, packet < border_packets);
     }
+    const int count = lengths[part * tiles * 32 + col];
+    for (int slot = prefix; slot < count; slot += edges_per_packet) {
+        const int packet = slot / edges_per_packet;
+        accumulate_packet(sum, amplitude, batch4, packets[packet_offset(part, col, packet)], count - slot);
+    }
+    const int invalid = flags.x | flags.y | flags.z | flags.w;
+    if (invalid | (count < 0))
+        sum = replay_projection(amplitude, matrix, part, batch4, col, invalid);
     float* dst = field + (part * 64 + batch4 * 4) * N + col;
     dst[0] = sum.x;
     dst[N] = sum.y;
     dst[2*N] = sum.z;
     dst[3*N] = sum.w;
 }
+
+template<bool use_masks, bool score_only>
+__global__ void project_and_score(
+    cudaTextureObject_t amplitude, const uint4* __restrict__ packets, const int* lengths,
+    float* __restrict__ field, const float* symmetric, const int* counts, const int* flips,
+    const float* stable, float* change, const float* matrix, const int* nonfinite,
+    const unsigned* flip_words, const unsigned* positive_words) {
+    if (score_only || blockIdx.x >= field_tiles * 8) {
+        const int row = score_only ? blockIdx.x : blockIdx.x - field_tiles * 8;
+        __shared__ float warp_sums[8];
+        score_row<use_masks>(row, symmetric, counts, flips, stable, change,
+                             flip_words, positive_words, warp_sums);
+        return;
+    }
+
+    project_field_tile(amplitude, packets, lengths, field, matrix, nonfinite);
+}
+
+// NVRTC enables FTZ. Keep each FP32 update operation and comparison explicit.
