@@ -248,6 +248,62 @@ def _pump(x, dt: tl.constexpr, r: tl.constexpr, mu: tl.constexpr):
     return x + dt * (x * ((r - 1.0) - mu * (x * x)))
 
 
+# All rows take the same tick-specific branches. Share one compiled update
+# across the captured interval so a new process loads it only once.
+@triton.jit(do_not_specialize=["first", "last"])
+def _advance_saturated(state, field, errors, control, counts, signs, gains, status, N: tl.constexpr, B: tl.constexpr, PARTS: tl.constexpr,
+                       dt: tl.constexpr, r: tl.constexpr, mu: tl.constexpr, beta: tl.constexpr,
+                       LIMIT: tl.constexpr, first, last, DEPENDENT: tl.constexpr = False):
+    row = tl.program_id(0)
+    col = tl.arange(0, 1024)
+    valid = col < N
+    idx = row * N + col
+    x = tl.load(state + idx, valid, 0.)
+    gain = tl.load(gains)
+    words = tl.arange(0, 32)
+    bits = tl.reshape(((x > 0.) & valid).to(tl.uint32), (32, 32)) << words[None, :]
+    encoded = tl.sum(bits, 1)
+    tl.store(signs + row*32 + words, encoded)
+    stride = B * N
+    offset = tl.arange(0, PARTS)[:, None] * stride + idx[None, :]
+    if DEPENDENT:
+        # The projection waited for the preceding state update before releasing this kernel.
+        # Its field is the first input here that still depends on that projection.
+        _wait_and_release_worker()
+    projection = tl.sum(tl.load(field + offset, valid[None, :], 0.), 0)
+    new = _pump(x, dt, r, mu) + (dt * beta) * (projection * gain)
+    # At this amplitude new**2 - 6 rounds to exactly -6, so all gains
+    # continue on the same native FP32 recurrence from the verified entry.
+    invalid = ~(tl.abs(new) <= 0.000244140625)
+    if first:
+        invalid |= ((tl.load(errors + idx, valid, 0.) != gain)
+                    | (tl.load(control + row) != tl.load(gains + 2))
+                    | (tl.load(control + B + row) != 6.))
+    if last:
+        changed = tl.sum(((x > 0.) != (new > 0.)).to(tl.int32) * valid, 0)
+        flips = tl.minimum(changed, N-changed)
+        invalid |= flips <= LIMIT
+        # Even a refused prediction must have safe scratch for the suffix.
+        # A full spin projection ignores the stale sparse flip list.
+        tl.store(counts + row, tl.maximum(flips, LIMIT+1))
+        tl.store(errors + idx, tl.load(gains + 1), valid)
+        tl.store(control + row, tl.load(gains + 3))
+        tl.store(control + B + row, 6.)
+    if tl.max((valid & invalid).to(tl.int32), 0):
+        tl.atomic_or(status, 2, sem="relaxed")
+    tl.store(state + idx, new, valid)
+    if last:
+        tl.store(state + B*N + idx, tl.where(new > 0., 1., -1.), valid)
+
+
+@triton.jit
+def _mark_active_amplitudes(state, status, SIZE: tl.constexpr):
+    idx = tl.program_id(0)*1024 + tl.arange(0, 1024)
+    bits = tl.load(state + idx, idx < SIZE, 0.).to(tl.int32, bitcast=True)
+    if tl.max(bits & 0x7fffffff, 0):
+        tl.atomic_or(status, 1, sem="relaxed")
+
+
 @triton.jit
 def _ahc_feedback(pumped, projection, e, interaction_per_spin, coeff, gain,
                   dt: tl.constexpr, beta: tl.constexpr, target: tl.constexpr):
@@ -264,7 +320,9 @@ def _advance(state, field, errors, best_s, best_e, control, external,
              PARTS: tl.constexpr, DELTA: tl.constexpr, TRACK: tl.constexpr, dt: tl.constexpr, r: tl.constexpr, mu: tl.constexpr, beta: tl.constexpr,
              feedback: tl.constexpr, target: tl.constexpr, rho: tl.constexpr,
              delta: tl.constexpr, WIDTH: tl.constexpr, GROUPS: tl.constexpr = 1,
-             DELTA_LIMIT: tl.constexpr = 0, SCORE_ONLY: tl.constexpr = False, columns=None, nonfinite=None):
+             DELTA_LIMIT: tl.constexpr = 0, SCORE_ONLY: tl.constexpr = False, columns=None, nonfinite=None,
+             WORKER_FLIPS: tl.constexpr = False, DIRECT_FLIPS: tl.constexpr = 0,
+             DEPENDENT: tl.constexpr = False):
     row = tl.program_id(0)
     col = tl.arange(0, WIDTH)
     idx = row * N + col
@@ -280,6 +338,10 @@ def _advance(state, field, errors, best_s, best_e, control, external,
     if CAC:
         xi = tl.load(control + row)
         a = tl.load(control + B + row)
+    if DEPENDENT:
+        # State and row scalars come from the previous update. Only field and change
+        # depend on the in-flight projection, which has already waited for that update.
+        _wait_and_release_worker()
     # Every warp must read the old row scalars before any warp publishes the new ones.
     tl.debug_barrier()
     if not SCORE_ONLY:
@@ -342,21 +404,35 @@ def _advance(state, field, errors, best_s, best_e, control, external,
         tl.store(errors + idx, tl.minimum(e, 32.0, propagate_nan=tl.PropagateNan.ALL), valid)
         tl.store(state + idx, x_new, valid)
         new_sig = tl.where(x_new > 0, 1., -1.)
-        tl.store(state + B * N + idx, new_sig, valid)
+        changed = sig != new_sig
+        tl.store(state + B * N + idx, new_sig, valid & changed if WORKER_FLIPS else valid)
         if TRACK:
             # Global inversion preserves the quadratic form. Store the smaller flip set.
-            number = tl.sum(((sig != new_sig) & valid).to(tl.int32), 0)
+            number = tl.sum((changed & valid).to(tl.int32), 0)
             if columns is not None:
                 tl.store(columns + col * B + row, x_new, valid)
                 invalid = valid & ~(tl.abs(x_new) < float("inf"))
                 tl.store(nonfinite + row, tl.max(invalid.to(tl.int32), 0))
-            orientation = tl.where(number > N // 2, -1, 1)
-            flip = (sig * orientation != new_sig) & valid
+            if WORKER_FLIPS:
+                flip = (changed ^ (number > N // 2)) & valid
+            else:
+                orientation = tl.where(number > N // 2, -1, 1)
+                flip = (sig * orientation != new_sig) & valid
             count = tl.minimum(number, N - number)
             tl.store(counts + row, count)
-            tl.store(stable + idx, tl.where(flip, 0., new_sig), valid)
+            if not DIRECT_FLIPS or count > DIRECT_FLIPS:
+                tl.store(stable + idx, tl.where(flip, 0., new_sig), valid)
             if count > 0 and (not DELTA_LIMIT or count <= DELTA_LIMIT):
-                rank = tl.cumsum(flip.to(tl.int32), 0) - 1
+                if WORKER_FLIPS and count == 1:
+                    # A single active lane writes slot zero without a prefix scan.
+                    rank = tl.full((WIDTH,), 0, tl.int32)
+                elif WORKER_FLIPS and count < 9:
+                    flags = tl.reshape(flip.to(tl.int32), (WIDTH // 32, 32))
+                    per_word = tl.sum(flags, 1)
+                    word_offset = tl.cumsum(per_word, 0) - per_word
+                    rank = tl.reshape(word_offset[:, None] + tl.cumsum(flags, 1), (WIDTH,)) - 1
+                else:
+                    rank = tl.cumsum(flip.to(tl.int32), 0) - 1
                 tl.store(flips + row * N + rank, tl.where(new_sig > 0, col + 1, -col - 1), flip)
 
 
@@ -414,17 +490,48 @@ def _advance_tile(state, field, errors, best, previous_best, next_best, quadrati
 _CHUNK = 100
 # The contracting 1000-spin benchmark reaches exact zero by this check.
 _TERMINAL_CHECK_STEP = 56
+_MATRIX_COMPARE_BLOCK = np.dtype("V4096")
+_CAC_REUSE_MATCHES = 3
+# Eleven divides the 55 incremental steps before the probe and the standard 143-step suffix.
+_CAC_INCREMENTAL_CHUNK = 11
 _local = threading.local()
 
 
-def _use_sparse_projection(j, b, device, cac, ticks):
+def _first_changed_block(raw, snapshot):
+    block = _MATRIX_COMPARE_BLOCK.itemsize
+    stop = raw.size // block * block
+    matches = raw[:stop].view(_MATRIX_COMPARE_BLOCK) == snapshot[:stop].view(_MATRIX_COMPARE_BLOCK)
+    if not matches.all():
+        return int(matches.argmin()) * block
+    return None if np.array_equal(raw[stop:], snapshot[stop:]) else stop
+
+
+def _sparse_column_group(j, b, device, cac, ticks):
     if cac or b != 64 or not 768 < len(j) <= 1024 or not 32 <= ticks <= 256:
-        return False
+        return 0
     if j.dtype not in (np.float32, np.float64) or torch.cuda.get_device_capability(device)[0] != 12:
-        return False
+        return 0
     stride = max(1, len(j) // 32)
     sample = j[::stride, ::stride]
-    return np.count_nonzero(sample) <= .3 * sample.size and find_spec("cupy") is not None
+    nonzero = np.count_nonzero(sample)
+    if nonzero > .3 * sample.size or find_spec("cupy") is None:
+        return 0
+    from ._sparse_cuda import _wide_sparse_fields
+    sm_count = torch.cuda.get_device_properties(device).multi_processor_count
+    return 4 if nonzero <= .21 * sample.size and _wide_sparse_fields(len(j), sm_count) else 1
+
+
+@contextmanager
+def _capture_next(graph, stream):
+    # The first torch.cuda.graph already prepared this stream. Keep separate
+    # graph pools without forcing another device-wide sync and cache flush.
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        graph.capture_begin(capture_error_mode="thread_local")
+        try:
+            yield
+        finally:
+            graph.capture_end()
 
 
 class _Loop:
