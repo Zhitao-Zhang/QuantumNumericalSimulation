@@ -1,4 +1,5 @@
 """FP32 CUDA fast path for constant-schedule, trajectory-free solves."""
+from contextlib import contextmanager
 from functools import lru_cache
 from importlib.util import find_spec
 import threading
@@ -13,38 +14,192 @@ from triton.language.extra.cuda import libdevice
 from .ising import IsingResult, _uses_split_projection
 
 
+_WORKER_PANEL = (128, 128)
+_CAC_PANEL = (32, 64)
+
+
+@triton.jit
+def _panel_offset(row, col, N: tl.constexpr, SHAPE: tl.constexpr):
+    height: tl.constexpr = SHAPE[0]
+    width: tl.constexpr = SHAPE[1]
+    tile = (row // height) * tl.cdiv(N, width) + col // width
+    return (tile * height + row % height) * width + col % width
+
+
+@triton.jit
+def _symmetric_couplings(matrix, symmetric, N: tl.constexpr, TILE: tl.constexpr, panel=None,
+                         PANEL_SHAPE: tl.constexpr = _WORKER_PANEL):
+    tiles: tl.constexpr = (N + TILE - 1) // TILE
+    block = tl.program_id(0)
+    # Opposite rows of the lower triangle contain tiles + 1 blocks together.
+    outer = block // (tiles + 1)
+    slot = block % (tiles + 1)
+    tile_row = tl.where(slot <= outer, outer, tiles - 1 - outer)
+    tile_col = tl.where(slot <= outer, slot, slot - outer - 1)
+    row = tile_row * TILE + tl.arange(0, TILE)
+    col = tile_col * TILE + tl.arange(0, TILE)
+    forward = row[:, None] * N + col[None, :]
+    reverse = col[:, None] * N + row[None, :]
+    valid = (row[:, None] < N) & (col[None, :] < N)
+    a = tl.load(matrix + forward, valid, 0.)
+    b = tl.load(matrix + reverse, tl.trans(valid), 0.)
+    # torch.add rounds the first half before fusing the transposed half.
+    tl.store(symmetric + forward, tl.fma(tl.trans(b), .5, a * .5), valid)
+    if panel is not None:
+        tl.store(panel + _panel_offset(row[:, None], col[None, :], N, PANEL_SHAPE), a, valid)
+    if tile_row != tile_col:
+        if panel is not None:
+            tl.store(panel + _panel_offset(col[:, None], row[None, :], N, PANEL_SHAPE), b, tl.trans(valid))
+        tl.store(symmetric + reverse, tl.fma(tl.trans(a), .5, b * .5), tl.trans(valid))
+
+
+@triton.jit
+def _prepare_cac_state(matrix, symmetric, draws, state, errors, best_spins, control,
+                       N: tl.constexpr, B: tl.constexpr, TILE: tl.constexpr, panel=None,
+                       PANEL_SHAPE: tl.constexpr = _CAC_PANEL, CACHED: tl.constexpr = False):
+    tiles: tl.constexpr = (N + TILE - 1) // TILE
+    matrix_blocks: tl.constexpr = 0 if CACHED else tiles * (tiles + 1) // 2
+    block = tl.program_id(0)
+    if block < matrix_blocks:
+        _symmetric_couplings(matrix, symmetric, N, TILE, panel, PANEL_SHAPE)
+    else:
+        offset = (block - matrix_blocks) * 256 + tl.arange(0, 256)
+        valid = offset < B * N
+        x = tl.load(draws + offset, valid, 0.)
+        spin = tl.where(x > 0., 1., -1.)
+        tl.store(state + offset, x, valid)
+        tl.store(state + B * N + offset, spin, valid)
+        tl.store(errors + offset, 1., valid)
+        tl.store(best_spins + offset, spin, valid)
+        if block == matrix_blocks:
+            tl.store(control + offset, 0., offset < B)
+
+
+def _programmatic_launch_options():
+    from triton.backends.nvidia.compiler import CUDAOptions
+    return {"DEPENDENT": True, "launch_pdl": True} if hasattr(CUDAOptions, "launch_pdl") else {}
+
+
+@triton.jit
+def _wait_and_release_worker():
+    # Finish the preceding writer before releasing the next kernel on this worker stream.
+    tl.inline_asm_elementwise(
+        "griddepcontrol.wait; griddepcontrol.launch_dependents; // $0",
+        "=r,~{memory}", [], dtype=tl.int32, is_pure=False, pack=1)
+
+
 @triton.jit
 def _coupling_partials(state, matrix, partials, M: tl.constexpr, N: tl.constexpr,
                        BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr,
-                       PARTS: tl.constexpr):
+                       PARTS: tl.constexpr, panel=None, PANEL_SHAPE: tl.constexpr = _WORKER_PANEL,
+                       DEPENDENT: tl.constexpr = False, WAIT_FOR_STATE: tl.constexpr = False):
+    if WAIT_FOR_STATE:
+        _wait_and_release_worker()
+    elif DEPENDENT:
+        tl.inline_asm_elementwise("griddepcontrol.launch_dependents; // $0", "=r,~{memory}",
+                                  [], dtype=tl.int32, is_pure=False, pack=1)
     row = tl.program_id(0) * BM + tl.arange(0, BM)
     col = tl.program_id(1) * BN + tl.arange(0, BN)
     part = tl.program_id(2)
-    _project_tile(state, matrix, partials, row, col, part, M, N, BM, BN, BK, PARTS)
+    _project_tile(state, matrix, partials, row, col, part, M, N, BM, BN, BK, PARTS, panel, PANEL_SHAPE)
 
 
 @triton.jit
 def _project_tile(state, matrix, partials, row, col, part, M: tl.constexpr, N: tl.constexpr,
-                  BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, PARTS: tl.constexpr):
+                  BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, PARTS: tl.constexpr, panel=None, PANEL_SHAPE: tl.constexpr = _WORKER_PANEL):
     tiles = tl.cdiv(N, PARTS * BK)
     k = part * tiles * BK + tl.arange(0, BK)
     total = tl.full((BM, BN), 0, tl.float32)
-    for step in range(tiles):
+    # Stage the next K tile while the grouped Blackwell kernel consumes the current tile.
+    stages: tl.constexpr = 2 if BM == 64 and BN == 64 else None
+    for step in tl.range(tiles, num_stages=stages):
         index = k + step * BK
         x = tl.load(state + row[:, None] * N + index[None, :],
                     (row[:, None] < M) & (index[None, :] < N), 0)
-        j = tl.load(matrix + index[:, None] * N + col[None, :],
-                    (index[:, None] < N) & (col[None, :] < N), 0)
+        if panel is None:
+            j = tl.load(matrix + index[:, None] * N + col[None, :],
+                        (index[:, None] < N) & (col[None, :] < N), 0)
+        else:
+            j = tl.load(panel + _panel_offset(index[:, None], col[None, :], N, PANEL_SHAPE))
         total = tl.dot(x, j, total, input_precision="ieee")
     dest = (part * M + row[:, None]) * N + col[None, :]
     tl.store(partials + dest, total, (row[:, None] < M) & (col[None, :] < N))
 
 
 @triton.jit
+def _score_column_pair(spins, symmetric, stable, flips, counts, change, tile, N: tl.constexpr,
+                       DELTA_LIMIT: tl.constexpr, DIRECT_FLIPS: tl.constexpr):
+    pairs = tl.cdiv(N, 512)
+    row = tile // pairs
+    pair = tile % pairs
+    col = pair * 512 + tl.arange(0, 512)
+    count = tl.load(counts + row)
+    result = tl.full((2,), 0, tl.float32)
+    if count > 0 and (not DELTA_LIMIT or count <= DELTA_LIMIT):
+        accum = tl.full((512,), 0, tl.float32)
+        if count == 1:
+            code = tl.load(flips + row * N)
+            weight = tl.load(symmetric + (tl.abs(code) - 1) * N + col, col < N, 0)
+            accum = tl.where(code > 0, weight, -weight)
+            if DIRECT_FLIPS:
+                unchanged = tl.load(spins + row * N + col, col < N, 0)
+                unchanged = tl.where(col == tl.abs(code) - 1, 0., unchanged)
+            else:
+                unchanged = tl.load(stable + row * N + col, col < N, 0)
+        elif DIRECT_FLIPS >= 2 and count == 2:
+            left = tl.load(flips + row * N)
+            right = tl.load(flips + row * N + 1)
+            a = tl.load(symmetric + (tl.abs(left) - 1) * N + col, col < N, 0)
+            b = tl.load(symmetric + (tl.abs(right) - 1) * N + col, col < N, 0)
+            # Match the signed-zero additions in the general even/odd reduction.
+            even = 0. + tl.where(left > 0, a, -a)
+            odd = 0. + tl.where(right > 0, b, -b)
+            accum = 0. + (even + odd)
+            unchanged = tl.load(spins + row * N + col, col < N, 0)
+            unchanged = tl.where((col == tl.abs(left) - 1) | (col == tl.abs(right) - 1), 0., unchanged)
+        else:
+            for group in range(tl.cdiv(count, 8)):
+                even = tl.full((512,), 0, tl.float32)
+                odd = tl.full((512,), 0, tl.float32)
+                for i in tl.static_range(4):
+                    slot = group * 8 + 2 * i
+                    left = tl.load(flips + row * N + slot, slot < count, 1)
+                    right = tl.load(flips + row * N + slot + 1, slot + 1 < count, 1)
+                    a = tl.load(symmetric + (tl.abs(left) - 1) * N + col, (slot < count) & (col < N), 0)
+                    b = tl.load(symmetric + (tl.abs(right) - 1) * N + col, (slot + 1 < count) & (col < N), 0)
+                    even += tl.where(left > 0, a, -a)
+                    odd += tl.where(right > 0, b, -b)
+                accum += even + odd
+            if DIRECT_FLIPS > 2 and count <= DIRECT_FLIPS:
+                unchanged = tl.load(spins + row * N + col, col < N, 0)
+                for i in tl.static_range(DIRECT_FLIPS):
+                    code = tl.load(flips + row * N + i, i < count, 0)
+                    unchanged = tl.where(col == tl.abs(code) - 1, 0., unchanged)
+            else:
+                unchanged = tl.load(stable + row * N + col, col < N, 0)
+        values = accum * unchanged
+        # Match the 256-column kernel: adjacent pairs, warp shuffles, then four warp sums.
+        left, right = tl.split(tl.reshape(values, (2, 128, 2)))
+        sums = left + right
+        for i in tl.static_range(5):
+            left, right = tl.split(tl.permute(tl.reshape(sums, (2, 4, 2, 16 >> i)), (0, 1, 3, 2)))
+            sums = left + right
+        left, right = tl.split(tl.permute(tl.reshape(sums, (2, 2, 2)), (0, 2, 1)))
+        left, right = tl.split(left + right)
+        result = left + right
+    pieces = pair * 2 + tl.arange(0, 2)
+    tl.store(change + row * tl.cdiv(N, 256) + pieces, result, pieces < tl.cdiv(N, 256))
+
+
+@triton.jit
 def _project_delta(state, matrix, symmetric, stable, flips, counts, partials, change,
                    N: tl.constexpr, B: tl.constexpr, PARTS: tl.constexpr,
                    BN: tl.constexpr, BM: tl.constexpr, BK: tl.constexpr, ED: tl.constexpr,
-                   DELTA_LIMIT: tl.constexpr = 0, SCORE_ONLY: tl.constexpr = False):
+                   DELTA_LIMIT: tl.constexpr = 0, SCORE_ONLY: tl.constexpr = False,
+                   DIRECT_FLIPS: tl.constexpr = 0, panel=None, PANEL_SHAPE: tl.constexpr = _WORKER_PANEL,
+                   DEPENDENT: tl.constexpr = False):
+    if DEPENDENT:
+        _wait_and_release_worker()
     program = tl.program_id(0)
     col_tiles = tl.cdiv(N, BN)
     row_tiles = tl.cdiv(B, BM)
@@ -62,11 +217,16 @@ def _project_delta(state, matrix, symmetric, stable, flips, counts, partials, ch
             if not spin or tl.max(tl.load(counts + row, row < B, 0), 0) > DELTA_LIMIT:
                 # Mask the tail of the amplitude batch before indexing its adjacent spin batch.
                 source_row = tl.where(row < B, row + tl.where(spin, B, 0), 2 * B)
-                _project_tile(state, matrix, partials, source_row, col, part, 2 * B, N, BM, BN, BK, PARTS)
+                _project_tile(state, matrix, partials, source_row, col, part, 2 * B, N, BM, BN, BK,
+                              PARTS, panel, PANEL_SHAPE)
         else:
-            _project_tile(state, matrix, partials, row, col, part, B, N, BM, BN, BK, PARTS)
+            _project_tile(state, matrix, partials, row, col, part, B, N, BM, BN, BK, PARTS, panel, PANEL_SHAPE)
     else:
         tile = program if SCORE_ONLY else program - total_products
+        if ED == 512:
+            _score_column_pair(state + B * N, symmetric, stable, flips, counts, change, tile,
+                               N, DELTA_LIMIT, DIRECT_FLIPS)
+            return
         energy_row = tile // tl.cdiv(N, ED)
         energy_col = tile % tl.cdiv(N, ED) * ED + tl.arange(0, ED)
         count = tl.load(counts + energy_row)
