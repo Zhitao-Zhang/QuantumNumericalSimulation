@@ -95,7 +95,8 @@ def choose_binary_cim_update(q, offset, design, seed, timesteps, batch_size):
                        bits=bits.reshape(4,3).tolist(), cim_best_energy=result.best_energy,
                        cim_wall_time_s=result.wall_time, raw_candidates=len(candidates),
                        cim_device=str(device),
-                       cim_simulator_commit='b1024ac5e4eb601167676d2689f6789aeb39076b',
+                       cim_simulator_commit=json.loads(
+                           (RESEARCH_ROOT / 'gpu_case_manifest.json').read_text())['simulator_commit'],
                        decoded_by='direct three-bit regional increment encoding')
 
 def run_call(driver, observation, output, mode, theta, direction):

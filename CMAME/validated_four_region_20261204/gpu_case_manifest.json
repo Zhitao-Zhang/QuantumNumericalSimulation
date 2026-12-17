@@ -1,14 +1,18 @@
 {
   "files": {
     "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/__init__.py": "31855abfe3fc286716f50b757932ba2a28630abfc3871287f880850e9c3c799a",
-    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_cuda.py": "34514317d7b9df85a9b36f933c70a8140b64ab10c7b2804cff05d23d52e0a6e6",
-    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_sparse_cuda.py": "1c6bd75e2583c72509e9763712580570cefa71873c516720dc62ed17b7caf005",
-    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_texture_projection.cu": "85f50dc0757bc9a7451482e79ecd2b77542717e043674666c03d28eb64369c70",
-    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/ahc.py": "e6f6063a2e817f9d0bdc0dc9b7bf70851c5c05d7e9ce618c0ab84395f1166360",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_cac_saturation.cu": "7069c2fb5d6ae9cb1e51309fc11ee496a548ebe0c2ed2d122cbf69d1f7d025c3",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_cac_saturation.py": "bdaec8c6439db214de11cfc7cffa84f103a038065daddb325c2224681533df13",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_cuda.py": "d491daa488759b41bef38e1957140c6b6675bca20a268e0189c9489177167da0",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_native_fp32.py": "ff31d90bbda859e8d3fc40cb9eda67dbcde79a23ee65093ea55fd78e0a1e1928",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_sparse_cuda.py": "b2e3a7c5f938f875ae6f8bb6ec99357d7f24e092895454c7433c14cfb3179354",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_spin_products.cu": "a2542e5e9fb688c766d6272594972cd3e40ac7860bd1526e00cc2536717f8ee0",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/_texture_projection.cu": "931180018dbbcd329f411b06d7c98aa8f7029fd679985f6183f2b663be1d4f90",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/ahc.py": "9f529897e926c00d3e88a8087b013293f10f443c644197ae66226b0d90742006",
     "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/cac.py": "8d5f11d6df6355ef57947d00e4b3e4c7ba7f39b991fa9dfc6f4f1c51bb9bf037",
     "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/ising.py": "0017246634429a1e0771a3cf03d0720e2ad9fb1c35d317a050362a5c784c22c1",
-    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/solver.py": "feaff0886ede563706ac3eead390cc705c4dac7b60b66c9b3673b5de41355151",
-    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cim_fwi_step.py": "28830a1c0b636aa2950a9cafcd90ffce1796a39f9da7bfd8fb734ed546223268",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cimsim/solver.py": "90e48420f5ac82696312de2729b148f8e4e71278034e295fa3043b71ad1c2356",
+    "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/cim_fwi_step.py": "ba9773f91e682e806ec6ed3e373172593c6829c4b5ec205de54465b8a9e33a30",
     "CMAME_four_region_small_convergence_20261202/cim_outer_optimizer/run_cim_recovery.py": "fe1f484f9cdd9f9899ecf5c207fd650b5888dc7aa90a444ad714348b2a611a58",
     "CMAME_four_region_small_fwi_20261130/output/small_true_v2/S/seismograms.csv": "a248f650fdbee361b2028a939d40f33b1ca734251f56beae5b96870bbd3e224c",
     "CMAME_four_region_small_convergence_20261202/output/protocol_used.json": "8713a54cfa18ee18a2434651301c22ca6949f42c291903c9abfe5b413e8398ba",
@@ -17,5 +21,5 @@
   },
   "reference_binary_sha256": "11730f7e84f3ebb4b9a05634755d3c679ccd284f8cfc9d6a7b43e541b4193252",
   "reference_gpu": "NVIDIA A100-PCIE-40GB",
-  "simulator_commit": "b1024ac5e4eb601167676d2689f6789aeb39076b"
+  "simulator_commit": "e87bf8ac13d2edb1d79a5a5c0915a17820da172c"
 }

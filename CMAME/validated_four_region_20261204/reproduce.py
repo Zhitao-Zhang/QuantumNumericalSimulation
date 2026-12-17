@@ -63,6 +63,7 @@ def main():
         shutil.copy2(old / name, new / name)
     if args.optimizer == 'cim':
         source = HERE if (HERE / 'run_cim_recovery.py').exists() else ROOT / NEW / 'cim_outer_optimizer'
+        shutil.copy2(ROOT / 'gpu_case_manifest.json', dest)
         optimizer = new / 'cim_outer_optimizer'
         optimizer.mkdir()
         for name in ('run_cim_recovery.py', 'cim_fwi_step.py'):
