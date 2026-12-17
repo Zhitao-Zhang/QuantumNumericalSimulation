@@ -495,3 +495,113 @@ extern "C" __global__ void project_initial_fields(cudaTextureObject_t tex, const
         dest[64 * N] = ssum;
     }
 }
+
+template<bool use_spin_words, bool publish_spins, bool prepared = false>
+__global__ void advance_ahc(
+    float* state, const float* field, float* errors, float* best_spins,
+    const float* previous_best, float* next_best, const float* previous_q, float* next_q,
+    const float* change, float* stable, unsigned* flip_words, unsigned* positive_words,
+    float* columns, int* nonfinite, float dt, float rate, float mu, float negative_beta,
+    float feedback, float target_base, float gain, const float2* feedback_rows,
+    unsigned long long* pending_best) {
+    constexpr int batch = 64, stride = batch * N;
+    constexpr int words_per_warp = prepared ? 2 : 1;
+    constexpr int warp_rows = 8 / words_per_warp, width = 32 * words_per_warp;
+    static_assert(!prepared || tiles % 2 == 0, "The paired update needs complete word pairs");
+    const int first_word = blockIdx.x / (batch / warp_rows) * words_per_warp;
+    const int row_base = blockIdx.x % (batch / warp_rows) * warp_rows;
+    const int warp = threadIdx.x / 32, lane = threadIdx.x % 32;
+    const int row = row_base + warp;
+    float target;
+    bool improved;
+    if (prepared) {
+        const float2 entry = feedback_rows[row];
+        target = entry.x;
+        improved = entry.y != 0.f;
+    } else {
+        const float4 parts = reinterpret_cast<const float4*>(change)[row];
+        const RowScore score = apply_score_change(parts, row, first_word == 0 && lane == 0,
+                                                  previous_best, next_best, previous_q, next_q);
+        target = row_target(score.interaction, feedback, target_base);
+        improved = score.improved;
+    }
+    // Each prepared warp advances two adjacent words with the same row feedback.
+    float amplitudes[words_per_warp], next_errors[words_per_warp];
+    unsigned old_words[words_per_warp];
+    #pragma unroll
+    for (int i = 0; i < words_per_warp; ++i) {
+        const int word = first_word + i, col = word * 32 + lane;
+        const int index = row * N + col;
+        const float x = col < N ? state[index] : 0.f;
+        const float error = col < N ? errors[index] : 0.f;
+        float parts[4];
+        #pragma unroll
+        for (int part = 0; part < 4; ++part)
+            parts[part] = col < N ? field[part * stride + index] : 0.f;
+        const float projection = add_rn(add_rn(parts[0], parts[2]), add_rn(parts[1], parts[3]));
+        const float pump = sub_rn(rate, mul_rn(mu, mul_rn(x, x)));
+        const float amplitude = add_rn(add_rn(x, mul_rn(dt, mul_rn(x, pump))),
+                                       mul_rn(gain, mul_rn(projection, error)));
+        const float deviation = sub_rn(mul_rn(amplitude, amplitude), target);
+        const float adjusted = add_rn(error, mul_rn(dt, mul_rn(mul_rn(negative_beta, deviation), error)));
+        amplitudes[i] = amplitude;
+        next_errors[i] = minimum_with_nan(adjusted, 32.f);
+        if (use_spin_words) old_words[i] = positive_words[row * tiles + word];
+    }
+    __shared__ float transpose[warp_rows][width + 1];
+    unsigned new_words[words_per_warp], flip_masks[words_per_warp];
+    bool nonfinite_lane = false;
+    #pragma unroll
+    for (int i = 0; i < words_per_warp; ++i) {
+        const int word = first_word + i, col = word * 32 + lane, index = row * N + col;
+        const float a = amplitudes[i];
+        bool positive = false, changed = false;
+        if (col < N) {
+            const float spin = use_spin_words
+                ? ((old_words[i] & (1u << lane)) ? 1.f : -1.f) : state[stride + index];
+            const unsigned long long saved = prepared && publish_spins ? pending_best[row * tiles + word] : 0;
+            if (!prepared || publish_spins) {
+                if (improved) best_spins[index] = spin;
+                else if (saved >> 32) best_spins[index] = (unsigned(saved) & (1u << lane)) ? 1.f : -1.f;
+            }
+            state[index] = a;
+            errors[index] = next_errors[i];
+            positive = less_than(0.f, a);
+            const float sign = positive ? 1.f : -1.f;
+            changed = __float_as_uint(sign) != __float_as_uint(spin);
+            if (publish_spins) {
+                state[stride + index] = sign;
+                stable[index] = changed ? 0.f : sign;
+            }
+            nonfinite_lane |= (__float_as_uint(a) & 0x7f800000u) == 0x7f800000u;
+        }
+        new_words[i] = __ballot_sync(0xffffffffu, positive);
+        if (!prepared) flip_masks[i] = __ballot_sync(0xffffffffu, changed);
+        transpose[warp][32 * i + lane] = a;
+    }
+    const bool invalid = __any_sync(0xffffffffu, nonfinite_lane);
+    if (lane < words_per_warp) {
+        const int offset = row * tiles + first_word + lane;
+        const unsigned signs = new_words[lane];
+        if (prepared) {
+            const unsigned old = old_words[lane];
+            const unsigned valid = first_word + lane == tiles - 1 && N % 32
+                ? (1u << (N % 32)) - 1u : ~0u;
+            flip_words[offset] = (old ^ signs) & valid;
+            if (publish_spins) pending_best[offset] = 0;
+            else if (improved) pending_best[offset] = (1ULL << 32) | old;
+        } else {
+            flip_words[offset] = flip_masks[lane];
+        }
+        positive_words[offset] = signs;
+        if (lane == 0 && invalid) atomicOr(nonfinite + row, 1);
+    }
+    __syncthreads();
+    #pragma unroll
+    for (int i = 0; i < words_per_warp; ++i) {
+        const int index = threadIdx.x + i * warp_rows * 32;
+        const int col = index / warp_rows, out_col = first_word * 32 + col;
+        const int out_row = index % warp_rows;
+        if (out_col < N) columns[out_col * batch + row_base + out_row] = transpose[out_row][col];
+    }
+}
